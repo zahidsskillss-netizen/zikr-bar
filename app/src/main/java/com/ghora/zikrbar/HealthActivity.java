@@ -38,7 +38,7 @@ public class HealthActivity extends Activity {
         root.setPadding(0, k.dp(8), 0, k.dp(32));
         ScrollView sv = new ScrollView(this);
         sv.addView(root);
-        setContentView(sv);
+        setContentView(AdManager.withBanner(this, sv));
     }
 
     @Override

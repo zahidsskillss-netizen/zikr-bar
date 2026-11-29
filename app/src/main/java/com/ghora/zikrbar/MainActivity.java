@@ -59,7 +59,8 @@ public class MainActivity extends Activity {
         k = new Kit(this);
         Theme.window(this);
         section = getIntent().getStringExtra("section");
-        setContentView(build());
+        if (section == null) setContentView(build());
+        else setContentView(AdManager.withBanner(this, build()));
         if (section == null) {
             showGuideOnce();
             askNotificationPermission();
@@ -68,6 +69,13 @@ public class MainActivity extends Activity {
             Tasks.scheduleAll(this);
             LearnAlarm.schedule(this);
         }
+    }
+
+    @Override
+    public void finish() {
+        // leaving a settings page: maybe one interstitial (max 2 a day); never on the home or dhikr pages
+        if (section != null && !isFinishing()) AdManager.maybeInterstitial(this);
+        super.finish();
     }
 
     @Override
@@ -126,6 +134,10 @@ public class MainActivity extends Activity {
         wlp.setMargins(k.dp(16), k.dp(10), k.dp(16), 0);
         root.addView(words, wlp);
         root.addView(featuresCard());
+        TextView support = k.button("\u2764\u2003" + L.t("ad_btn"), false, v -> AdManager.showRewarded(this));
+        LinearLayout.LayoutParams slp = k.matchWrap();
+        slp.setMargins(k.dp(16), k.dp(14), k.dp(16), 0);
+        root.addView(support, slp);
 
         TextView credit = k.text(L.t("credit"), 13, MUTED);
         credit.setGravity(Gravity.CENTER);
@@ -1178,6 +1190,7 @@ public class MainActivity extends Activity {
         c.addView(navRow(ph, L.t("nav_dev"), L.t("dev_name") + " · " + L.t("ghora"), InfoActivity.PAGE_DEV));
         c.addView(navHealth());
         c.addView(k.button(L.t("share_btn"), true, v -> InfoActivity.share(this)), k.topMargin(12));
+        c.addView(k.button("\u2764\u2003" + L.t("ad_btn"), false, v -> AdManager.showRewarded(this)), k.topMargin(10));
         return c;
     }
 

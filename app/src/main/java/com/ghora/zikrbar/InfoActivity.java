@@ -47,7 +47,7 @@ public class InfoActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(root);
-        setContentView(scroll);
+        setContentView(AdManager.withBanner(this, scroll));
     }
 
     // ================= pages =================
