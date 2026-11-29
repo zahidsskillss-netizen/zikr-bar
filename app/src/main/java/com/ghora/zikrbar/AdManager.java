@@ -18,13 +18,13 @@ import com.unity3d.services.banners.BannerView;
 import com.unity3d.services.banners.UnityBannerSize;
 
 /**
- * Unity Ads (optional ads). Test mode is ON until TEST_MODE is set to false.
+ * Unity Ads (optional ads). LIVE ads (TEST_MODE = false). Set to true only for testing.
  * Rules: banner only on settings/info pages (never on dhikr, adhkar, dua, tasbih or Quran pages),
  * interstitial at most twice a day (and not closer than 5 minutes apart), rewarded only when the user taps the button.
  */
 final class AdManager {
 
-    static final boolean TEST_MODE = true;
+    static final boolean TEST_MODE = false;
     static final String GAME_ID = "800459445";
     static final String BANNER = "BP_Banner_Android";
     static final String INTERSTITIAL = "BP_Interstitial_Android";
