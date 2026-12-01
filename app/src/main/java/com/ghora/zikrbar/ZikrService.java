@@ -269,6 +269,7 @@ public class ZikrService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         L.init(this);
         syncVolume();
+        syncEdge();
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_TOGGLE_TASBIH.equals(action)) {
             boolean on = !Prefs.overlay(this);
@@ -324,6 +325,7 @@ public class ZikrService extends Service {
         removeUnlockPopup();
         handler.removeCallbacksAndMessages(null);
         stopVolume();
+        removeEdge();
         removeTasbih();
         removeTab();
         hideClose();
@@ -701,6 +703,7 @@ public class ZikrService extends Service {
 
     private void syncOverlay() {
         syncVolume();
+        syncEdge();
         boolean want = Prefs.overlay(this) && Settings.canDrawOverlays(this);
         if (!want) {
             removeTasbih();
@@ -723,6 +726,7 @@ public class ZikrService extends Service {
             tasbih.setSize(scale);
             tasbih.setState(Prefs.tasbihStyle(this), Prefs.tasbihText(this), Prefs.count(this), Prefs.target(this));
         }
+        updateEdge();
     }
 
     private WindowManager.LayoutParams overlayParams(int flags) {
@@ -767,7 +771,7 @@ public class ZikrService extends Service {
                 new ScaleGestureDetector.SimpleOnScaleGestureListener() {
                     @Override
                     public boolean onScale(ScaleGestureDetector g) {
-                        scale = Math.max(0.5f, Math.min(2f, scale * g.getScaleFactor()));
+                        scale = Math.max(Prefs.MIN_SCALE, Math.min(Prefs.MAX_SCALE, scale * g.getScaleFactor()));
                         if (tasbih != null) tasbih.setSize(scale);
                         return true;
                     }
@@ -1112,6 +1116,7 @@ public class ZikrService extends Service {
             s.setPlaybackToRemote(new android.media.VolumeProvider(android.media.VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
                 @Override
                 public void onAdjustVolume(int direction) {
+                    Prefs.log(ZikrService.this, "volume key " + direction);
                     if (direction < 0) {
                         onVolumeDown();
                     } else if (direction > 0) {
@@ -1123,6 +1128,7 @@ public class ZikrService extends Service {
             });
             s.setActive(true);
             volSession = s;
+            startSilence();
             Prefs.log(this, "volume key counting on");
         } catch (RuntimeException e) {
             volSession = null;
@@ -1131,6 +1137,7 @@ public class ZikrService extends Service {
     }
 
     private void stopVolume() {
+        stopSilence();
         removeVolPill();
         if (volSession != null) {
             try {
@@ -1178,6 +1185,116 @@ public class ZikrService extends Service {
             } catch (RuntimeException ignored) {
             }
             volPill = null;
+        }
+    }
+
+    // A silent sound keeps the phone treating our session as the one that is "playing", so it gets the volume keys.
+    private android.media.AudioTrack silentTrack;
+    private volatile boolean silentOn;
+
+    private void startSilence() {
+        if (silentTrack != null) return;
+        try {
+            final int rate = 8000;
+            int min = android.media.AudioTrack.getMinBufferSize(rate, android.media.AudioFormat.CHANNEL_OUT_MONO,
+                    android.media.AudioFormat.ENCODING_PCM_16BIT);
+            final android.media.AudioTrack t = new android.media.AudioTrack(
+                    new android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build(),
+                    new android.media.AudioFormat.Builder().setSampleRate(rate)
+                            .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO)
+                            .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT).build(),
+                    Math.max(min, 4096) * 2, android.media.AudioTrack.MODE_STREAM,
+                    android.media.AudioManager.AUDIO_SESSION_ID_GENERATE);
+            t.play();
+            silentTrack = t;
+            silentOn = true;
+            Thread th = new Thread(() -> {
+                short[] zeros = new short[2048];
+                while (silentOn) {
+                    try {
+                        if (t.write(zeros, 0, zeros.length) < 0) break;
+                    } catch (RuntimeException e) {
+                        break;
+                    }
+                }
+            }, "zikr-silence");
+            th.setDaemon(true);
+            th.start();
+        } catch (RuntimeException e) {
+            silentTrack = null;
+        }
+    }
+
+    private void stopSilence() {
+        silentOn = false;
+        if (silentTrack != null) {
+            try {
+                silentTrack.stop();
+                silentTrack.release();
+            } catch (RuntimeException ignored) {
+            }
+            silentTrack = null;
+        }
+    }
+
+    // ---- the edge button ----
+    private EdgeBar edge;
+    private boolean edgeIsRight;
+    private WindowManager.LayoutParams edgeLp;
+
+    private void syncEdge() {
+        boolean want = Prefs.edgeBar(this) && Settings.canDrawOverlays(this);
+        if (!want) {
+            removeEdge();
+            return;
+        }
+        if (edge != null && edgeIsRight != Prefs.edgeRight(this)) removeEdge();
+        if (edge == null) addEdge();
+        updateEdge();
+    }
+
+    private void addEdge() {
+        edgeIsRight = Prefs.edgeRight(this);
+        edge = new EdgeBar(this, edgeIsRight, new EdgeBar.Host() {
+            @Override public void onTap() { countOne(); }
+            @Override public void onMove(float dy) {
+                if (edge == null || edgeLp == null) return;
+                edgeLp.y = Math.max(0, Math.min(screen().y - edge.getHeight(), edgeLp.y + Math.round(dy)));
+                try { wm.updateViewLayout(edge, edgeLp); } catch (RuntimeException ignored) { }
+            }
+            @Override public void onMoved() {
+                if (edgeLp != null) Prefs.setEdgeY(ZikrService.this, edgeLp.y);
+            }
+        });
+        edgeLp = overlayParams(0);
+        edgeLp.gravity = Gravity.TOP | (edgeIsRight ? Gravity.RIGHT : Gravity.LEFT);
+        edgeLp.x = 0;
+        int y = Prefs.edgeY(this);
+        edgeLp.y = y >= 0 ? y : Math.round(screen().y * 0.55f);
+        try {
+            wm.addView(edge, edgeLp);
+        } catch (RuntimeException e) {
+            edge = null;
+        }
+    }
+
+    private void updateEdge() {
+        if (edge == null) return;
+        int t = Prefs.target(this);
+        int n = Prefs.count(this);
+        float frac = t > 0 ? (n > 0 && n % t == 0 ? 1f : (n % t) / (float) t) : 0f;
+        edge.set(n, frac);
+    }
+
+    private void removeEdge() {
+        if (edge != null) {
+            try {
+                wm.removeView(edge);
+            } catch (RuntimeException ignored) {
+            }
+            edge = null;
         }
     }
 

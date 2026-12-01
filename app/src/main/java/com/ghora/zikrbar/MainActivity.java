@@ -703,6 +703,30 @@ public class MainActivity extends Activity {
         volNote.setPadding(k.dp(4), k.dp(2), k.dp(4), k.dp(6));
         c.addView(volNote);
 
+        // an edge button: a long bar on the left/right edge of the screen, tap = one dhikr
+        Switch edgeSw = new Switch(this);
+        edgeSw.setChecked(Prefs.edgeBar(this));
+        edgeSw.setOnCheckedChangeListener((b, on) -> {
+            if (on && !Settings.canDrawOverlays(this)) {
+                b.setChecked(false);
+                Toast.makeText(this, L.t("edge_perm"), Toast.LENGTH_LONG).show();
+                return;
+            }
+            Prefs.setEdgeBar(this, on);
+            if (on && !Prefs.running(this)) startBar(); else refreshService();
+        });
+        c.addView(switchRow("\u2194\uFE0F\u2003" + L.t("edge_t"), edgeSw));
+        Switch edgeSide = new Switch(this);
+        edgeSide.setChecked(Prefs.edgeRight(this));
+        edgeSide.setOnCheckedChangeListener((b, on) -> {
+            Prefs.setEdgeRight(this, on);
+            refreshService();
+        });
+        c.addView(switchRow(L.t("edge_side"), edgeSide));
+        TextView edgeNote = k.text(L.t("edge_note"), 12.5f, MUTED);
+        edgeNote.setPadding(k.dp(4), k.dp(2), k.dp(4), k.dp(6));
+        c.addView(edgeNote);
+
         c.addView(k.label(L.t("choose_design")));
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
@@ -766,7 +790,7 @@ public class MainActivity extends Activity {
         c.addView(countRow, k.topMargin(16));
 
         c.addView(k.button(L.t("orig_size"), false, v -> {
-            Prefs.setScale(this, 1f);
+            Prefs.setScale(this, Prefs.DEFAULT_SCALE);
             refreshService();
             Toast.makeText(this, L.t("size_reset"), Toast.LENGTH_SHORT).show();
         }), k.topMargin(10));

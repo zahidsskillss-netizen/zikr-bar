@@ -191,8 +191,10 @@ public final class Prefs {
     }
 
     /** Size of the floating tasbih, 0.5 – 2.0. */
+    static final float DEFAULT_SCALE = 0.5f, MIN_SCALE = 0.3f, MAX_SCALE = 2f;
+
     static float scale(Context c) {
-        return sp(c).getFloat("tScale", 1f);
+        return sp(c).getFloat("tScale", DEFAULT_SCALE);
     }
 
     static void setScale(Context c, float s) {
@@ -350,6 +352,32 @@ public final class Prefs {
 
     static void setLang(Context c, int l) {
         sp(c).edit().putInt("lang", l).apply();
+    }
+
+    // ---- edge button: a long bar on the screen edge, tap = one dhikr
+    static boolean edgeBar(Context c) {
+        return sp(c).getBoolean("edgeBar", false);
+    }
+
+    static void setEdgeBar(Context c, boolean on) {
+        sp(c).edit().putBoolean("edgeBar", on).apply();
+    }
+
+    static boolean edgeRight(Context c) {
+        return sp(c).getBoolean("edgeRight", false);
+    }
+
+    static void setEdgeRight(Context c, boolean on) {
+        sp(c).edit().putBoolean("edgeRight", on).apply();
+    }
+
+    /** Vertical position in pixels; -1 = not chosen yet. */
+    static int edgeY(Context c) {
+        return sp(c).getInt("edgeY", -1);
+    }
+
+    static void setEdgeY(Context c, int y) {
+        sp(c).edit().putInt("edgeY", y).apply();
     }
 
     /** Count the dhikr with the volume-down key (volume-up still raises the volume). */
