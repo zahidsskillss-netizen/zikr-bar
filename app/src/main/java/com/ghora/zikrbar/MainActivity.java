@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
         k = new Kit(this);
         Theme.window(this);
         section = getIntent().getStringExtra("section");
-        if (section == null) setContentView(build());
+        if (section == null) setContentView(SupportActivity.withFab(this, build()));
         else setContentView(AdManager.withBanner(this, build()));
         if (section == null) {
             showGuideOnce();
@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        root.setPadding(0, 0, 0, k.dp(28));
+        root.setPadding(0, 0, 0, k.dp(110));
 
         root.addView(header());
         root.addView(stats());
@@ -134,7 +134,7 @@ public class MainActivity extends Activity {
         wlp.setMargins(k.dp(16), k.dp(10), k.dp(16), 0);
         root.addView(words, wlp);
         root.addView(featuresCard());
-        TextView support = k.button("\u2764\u2003" + L.t("ad_btn"), false, v -> AdManager.showRewarded(this));
+        TextView support = k.button("\u2764\u2003" + L.t("ad_btn"), false, v -> SupportActivity.open(this));
         LinearLayout.LayoutParams slp = k.matchWrap();
         slp.setMargins(k.dp(16), k.dp(14), k.dp(16), 0);
         root.addView(support, slp);
@@ -691,6 +691,18 @@ public class MainActivity extends Activity {
             if (on) requestTasbih(); else turnTasbihOff();
         });
 
+        // count with the volume-down key
+        Switch volSw = new Switch(this);
+        volSw.setChecked(Prefs.volCount(this));
+        volSw.setOnCheckedChangeListener((b, on) -> {
+            Prefs.setVolCount(this, on);
+            if (on && !Prefs.running(this)) startBar(); else refreshService();
+        });
+        c.addView(switchRow("\uD83D\uDD09\u2003" + L.t("vol_t"), volSw));
+        TextView volNote = k.text(L.t("vol_note"), 12.5f, MUTED);
+        volNote.setPadding(k.dp(4), k.dp(2), k.dp(4), k.dp(6));
+        c.addView(volNote);
+
         c.addView(k.label(L.t("choose_design")));
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
@@ -1190,7 +1202,7 @@ public class MainActivity extends Activity {
         c.addView(navRow(ph, L.t("nav_dev"), L.t("dev_name") + " · " + L.t("ghora"), InfoActivity.PAGE_DEV));
         c.addView(navHealth());
         c.addView(k.button(L.t("share_btn"), true, v -> InfoActivity.share(this)), k.topMargin(12));
-        c.addView(k.button("\u2764\u2003" + L.t("ad_btn"), false, v -> AdManager.showRewarded(this)), k.topMargin(10));
+        c.addView(k.button("\u2764\u2003" + L.t("ad_btn"), false, v -> SupportActivity.open(this)), k.topMargin(10));
         return c;
     }
 

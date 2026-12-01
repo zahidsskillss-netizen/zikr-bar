@@ -85,19 +85,23 @@ final class DuaData {
             int n;
             while ((n = in.read(b)) > 0) buf.write(b, 0, n);
             JSONArray a = new JSONArray(new String(buf.toByteArray(), StandardCharsets.UTF_8));
-            out = new Dua[a.length()];
+            // parts marked "off" are hidden until a scholar has checked them; the original index is kept so favourites stay valid
+            List<Dua> keep = new ArrayList<>();
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
                 JSONArray items = o.getJSONArray("items");
-                Part[] parts = new Part[items.length()];
+                List<Part> parts = new ArrayList<>();
                 for (int j = 0; j < items.length(); j++) {
                     JSONObject p = items.getJSONObject(j);
+                    if (p.optBoolean("off", false)) continue;
                     Object m = p.opt("m");
                     String meaning = m instanceof JSONObject ? pick((JSONObject) m) : p.optString("m");
-                    parts[j] = new Part(p.optString("z"), meaning, p.optString("r"));
+                    parts.add(new Part(p.optString("z"), meaning, p.optString("r")));
                 }
-                out[i] = new Dua(cat, i, o.optJSONObject("t"), parts);
+                if (parts.isEmpty()) continue;
+                keep.add(new Dua(cat, i, o.optJSONObject("t"), parts.toArray(new Part[0])));
             }
+            out = keep.toArray(new Dua[0]);
         } catch (Exception ignored) {
             out = new Dua[0];
         }
@@ -111,7 +115,8 @@ final class DuaData {
         Dua[] d = category(c, id.substring(0, h));
         try {
             int i = Integer.parseInt(id.substring(h + 1));
-            return i >= 0 && i < d.length ? d[i] : null;
+            for (Dua x : d) if (x.index == i) return x;
+            return null;
         } catch (NumberFormatException e) {
             return null;
         }

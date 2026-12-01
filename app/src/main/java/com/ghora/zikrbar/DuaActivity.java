@@ -121,6 +121,7 @@ public class DuaActivity extends Activity {
         int n = 0;
         for (String[] c : CATS) {
             String name = L.t("dua_" + c[0]);
+            if (!c[0].equals("all") && DuaData.category(this, c[0]).length == 0) continue;
             if (!q.isEmpty() && !name.toLowerCase().contains(q.toLowerCase())) continue;
             if (n % 3 == 0) {
                 row = new LinearLayout(this);

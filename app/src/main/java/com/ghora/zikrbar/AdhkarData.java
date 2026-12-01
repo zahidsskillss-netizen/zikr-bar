@@ -95,15 +95,19 @@ final class AdhkarData {
             int n;
             while ((n = in.read(b)) > 0) buf.write(b, 0, n);
             JSONArray a = new JSONArray(new String(buf.toByteArray(), StandardCharsets.UTF_8));
-            out = new Item[a.length()];
+            // items marked "off" are hidden until a scholar has checked them (only Quran / Bukhari / Muslim references are shown)
+            java.util.ArrayList<Item> keep = new java.util.ArrayList<>();
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
-                out[i] = new Item(o.optString("t"), o.optString("z"), o.optInt("n", 1),
+                if (o.optBoolean("off", false)) continue;
+                Item it = new Item(o.optString("t"), o.optString("z"), o.optInt("n", 1),
                         o.optString("r"), o.optString("v"));
                 Object m = o.opt("m");
-                if (m instanceof JSONObject) out[i].meaning = DuaData.pick((JSONObject) m);
-                else if (m instanceof String) out[i].meaning = (String) m;
+                if (m instanceof JSONObject) it.meaning = DuaData.pick((JSONObject) m);
+                else if (m instanceof String) it.meaning = (String) m;
+                keep.add(it);
             }
+            out = keep.toArray(new Item[0]);
         } catch (Exception ignored) {
             out = new Item[0];
         }

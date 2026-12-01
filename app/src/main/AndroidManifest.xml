@@ -40,6 +40,10 @@
         </activity>
 
         <activity
+            android:name=".SupportActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".SectionActivity"
             android:exported="false" />
 

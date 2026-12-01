@@ -352,6 +352,15 @@ public final class Prefs {
         sp(c).edit().putInt("lang", l).apply();
     }
 
+    /** Count the dhikr with the volume-down key (volume-up still raises the volume). */
+    static boolean volCount(Context c) {
+        return sp(c).getBoolean("volCount", false);
+    }
+
+    static void setVolCount(Context c, boolean on) {
+        sp(c).edit().putBoolean("volCount", on).apply();
+    }
+
     // ---- side-view roller tasbih: "krrr" sound and vibration while rolling
     static boolean rollSound(Context c) {
         return sp(c).getBoolean("rollSnd", true);

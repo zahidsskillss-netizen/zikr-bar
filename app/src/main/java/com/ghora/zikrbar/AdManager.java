@@ -65,7 +65,7 @@ final class AdManager {
         init(a);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
+        col.addView(SupportActivity.withFab(a, content), new LinearLayout.LayoutParams(-1, 0, 1f));
         final FrameLayout slot = new FrameLayout(a);
         slot.setVisibility(View.GONE);
         col.addView(slot, new LinearLayout.LayoutParams(-1, -2));
@@ -143,26 +143,48 @@ final class AdManager {
         } catch (Throwable t) { rewLoading = false; }
     }
 
-    /** "Support us by watching an ad" button; the ad is shown only when the user taps it. */
-    static void showRewarded(final Activity a) {
+    interface Done { void onDone(boolean watched, boolean shown); }
+
+    /**
+     * Shows one rewarded ad when the user asked for it. If the ad is still loading we wait up to ~10 seconds.
+     * done.onDone(watched, shown): shown = an ad really appeared; watched = it was watched to the end.
+     */
+    static void showRewarded(final Activity a, final Done done) {
         init(a);
-        if (!ready || !rewLoaded) {
-            loadRewarded();
-            Toast.makeText(a, L.t("ad_not_ready"), Toast.LENGTH_SHORT).show();
-            return;
-        }
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        final long end = System.currentTimeMillis() + 10_000;
+        h.post(new Runnable() {
+            @Override public void run() {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                if (ready && rewLoaded) { go(a, done); return; }
+                loadRewarded();
+                if (System.currentTimeMillis() < end) h.postDelayed(this, 400);
+                else if (done != null) done.onDone(false, false);
+            }
+        });
+    }
+
+    private static void go(final Activity a, final Done done) {
         rewLoaded = false;
         try {
             UnityAds.show(a, REWARDED, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
-                @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError e, String m) { loadRewarded(); }
+                @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError e, String m) {
+                    loadRewarded();
+                    if (done != null) done.onDone(false, false);
+                }
                 @Override public void onUnityAdsShowStart(String id) { }
                 @Override public void onUnityAdsShowClick(String id) { }
                 @Override public void onUnityAdsShowComplete(String id, UnityAds.UnityAdsShowCompletionState s) {
-                    if (s == UnityAds.UnityAdsShowCompletionState.COMPLETED)
-                        Toast.makeText(a, L.t("ad_thanks"), Toast.LENGTH_LONG).show();
                     loadRewarded();
+                    if (done != null) done.onDone(s == UnityAds.UnityAdsShowCompletionState.COMPLETED, true);
                 }
             });
-        } catch (Throwable t) { loadRewarded(); }
+        } catch (Throwable t) {
+            loadRewarded();
+            if (done != null) done.onDone(false, false);
+        }
     }
+
+    /** Warms the SDK up so the first support ad is ready. */
+    static void preload(Context c) { init(c); loadRewarded(); }
 }
