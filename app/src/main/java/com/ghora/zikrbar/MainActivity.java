@@ -691,18 +691,6 @@ public class MainActivity extends Activity {
             if (on) requestTasbih(); else turnTasbihOff();
         });
 
-        // count with the volume-down key
-        Switch volSw = new Switch(this);
-        volSw.setChecked(Prefs.volCount(this));
-        volSw.setOnCheckedChangeListener((b, on) -> {
-            Prefs.setVolCount(this, on);
-            if (on && !Prefs.running(this)) startBar(); else refreshService();
-        });
-        c.addView(switchRow("\uD83D\uDD09\u2003" + L.t("vol_t"), volSw));
-        TextView volNote = k.text(L.t("vol_note"), 12.5f, MUTED);
-        volNote.setPadding(k.dp(4), k.dp(2), k.dp(4), k.dp(6));
-        c.addView(volNote);
-
         // an edge button: a long bar on the left/right edge of the screen, tap = one dhikr
         Switch edgeSw = new Switch(this);
         edgeSw.setChecked(Prefs.edgeBar(this));

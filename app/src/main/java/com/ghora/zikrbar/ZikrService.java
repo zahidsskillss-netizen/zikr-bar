@@ -268,7 +268,6 @@ public class ZikrService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         L.init(this);
-        syncVolume();
         syncEdge();
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_TOGGLE_TASBIH.equals(action)) {
@@ -324,7 +323,6 @@ public class ZikrService extends Service {
         if (Prefs.running(this)) BootReceiver.restartSoon(this, 3000);
         removeUnlockPopup();
         handler.removeCallbacksAndMessages(null);
-        stopVolume();
         removeEdge();
         removeTasbih();
         removeTab();
@@ -702,7 +700,6 @@ public class ZikrService extends Service {
     // ---------------- overlay ----------------
 
     private void syncOverlay() {
-        syncVolume();
         syncEdge();
         boolean want = Prefs.overlay(this) && Settings.canDrawOverlays(this);
         if (!want) {
@@ -1087,156 +1084,6 @@ public class ZikrService extends Service {
         refreshTasbih();
         int t = Prefs.target(this);
         if (t > 0 && n % t == 0) vibrate(350);
-    }
-
-    // ---- counting with the volume-down key ----
-    private android.media.session.MediaSession volSession;
-    private VolPill volPill;
-    private final Runnable hideVolPill = this::removeVolPill;
-
-    /** Starts or stops the volume-key listener to match the setting. */
-    private void syncVolume() {
-        if (Prefs.volCount(this)) startVolume(); else stopVolume();
-    }
-
-    /**
-     * A media session that takes the volume keys: volume-down adds one to the count, volume-up still raises
-     * the music volume. Works while the screen is on, in any app. (If another app is playing sound the phone
-     * may give the keys to that app.)
-     */
-    private void startVolume() {
-        if (volSession != null) return;
-        try {
-            final android.media.session.MediaSession s = new android.media.session.MediaSession(this, "ZikrVolume");
-            android.media.session.PlaybackState st = new android.media.session.PlaybackState.Builder()
-                    .setActions(android.media.session.PlaybackState.ACTION_PLAY | android.media.session.PlaybackState.ACTION_PAUSE)
-                    .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1f)
-                    .build();
-            s.setPlaybackState(st);
-            s.setPlaybackToRemote(new android.media.VolumeProvider(android.media.VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
-                @Override
-                public void onAdjustVolume(int direction) {
-                    Prefs.log(ZikrService.this, "volume key " + direction);
-                    if (direction < 0) {
-                        onVolumeDown();
-                    } else if (direction > 0) {
-                        android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
-                        if (am != null) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
-                                android.media.AudioManager.ADJUST_RAISE, android.media.AudioManager.FLAG_SHOW_UI);
-                    }
-                }
-            });
-            s.setActive(true);
-            volSession = s;
-            startSilence();
-            Prefs.log(this, "volume key counting on");
-        } catch (RuntimeException e) {
-            volSession = null;
-            Prefs.log(this, "volume key failed: " + e.getClass().getSimpleName());
-        }
-    }
-
-    private void stopVolume() {
-        stopSilence();
-        removeVolPill();
-        if (volSession != null) {
-            try {
-                volSession.setActive(false);
-                volSession.release();
-            } catch (RuntimeException ignored) {
-            }
-            volSession = null;
-            Prefs.log(this, "volume key counting off");
-        }
-    }
-
-    private void onVolumeDown() {
-        countOne();
-        showVolPill();
-    }
-
-    private void showVolPill() {
-        if (!Settings.canDrawOverlays(this)) return;
-        int t = Prefs.target(this);
-        int n = Prefs.count(this);
-        float frac = t > 0 ? (n % t == 0 && n > 0 ? 1f : (n % t) / (float) t) : 0f;
-        try {
-            if (volPill == null) {
-                volPill = new VolPill(this);
-                WindowManager.LayoutParams p = overlayParams(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-                p.gravity = Gravity.LEFT | Gravity.CENTER_VERTICAL;
-                p.x = 0;
-                p.y = -Math.round(70 * getResources().getDisplayMetrics().density);
-                wm.addView(volPill, p);
-            }
-            volPill.set(n, frac);
-            handler.removeCallbacks(hideVolPill);
-            handler.postDelayed(hideVolPill, 1500);
-        } catch (RuntimeException e) {
-            volPill = null;
-        }
-    }
-
-    private void removeVolPill() {
-        handler.removeCallbacks(hideVolPill);
-        if (volPill != null) {
-            try {
-                wm.removeView(volPill);
-            } catch (RuntimeException ignored) {
-            }
-            volPill = null;
-        }
-    }
-
-    // A silent sound keeps the phone treating our session as the one that is "playing", so it gets the volume keys.
-    private android.media.AudioTrack silentTrack;
-    private volatile boolean silentOn;
-
-    private void startSilence() {
-        if (silentTrack != null) return;
-        try {
-            final int rate = 8000;
-            int min = android.media.AudioTrack.getMinBufferSize(rate, android.media.AudioFormat.CHANNEL_OUT_MONO,
-                    android.media.AudioFormat.ENCODING_PCM_16BIT);
-            final android.media.AudioTrack t = new android.media.AudioTrack(
-                    new android.media.AudioAttributes.Builder()
-                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build(),
-                    new android.media.AudioFormat.Builder().setSampleRate(rate)
-                            .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO)
-                            .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT).build(),
-                    Math.max(min, 4096) * 2, android.media.AudioTrack.MODE_STREAM,
-                    android.media.AudioManager.AUDIO_SESSION_ID_GENERATE);
-            t.play();
-            silentTrack = t;
-            silentOn = true;
-            Thread th = new Thread(() -> {
-                short[] zeros = new short[2048];
-                while (silentOn) {
-                    try {
-                        if (t.write(zeros, 0, zeros.length) < 0) break;
-                    } catch (RuntimeException e) {
-                        break;
-                    }
-                }
-            }, "zikr-silence");
-            th.setDaemon(true);
-            th.start();
-        } catch (RuntimeException e) {
-            silentTrack = null;
-        }
-    }
-
-    private void stopSilence() {
-        silentOn = false;
-        if (silentTrack != null) {
-            try {
-                silentTrack.stop();
-                silentTrack.release();
-            } catch (RuntimeException ignored) {
-            }
-            silentTrack = null;
-        }
     }
 
     // ---- the edge button ----
