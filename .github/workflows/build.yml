@@ -73,3 +73,4 @@ jobs:
             ZikrYad-Universal.apk
             ZikrYad.aab
           make_latest: true
+# AAB is built when the upload-key secrets exist
