@@ -72,27 +72,27 @@ final class Ui {
         int size = 128;
         android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
         android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+        // yellow disc, the name cut out of it (transparent), so it reads in the status bar
+        android.graphics.Paint d = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        d.setColor(0xFFF4C442);
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f - 2f, d);
         android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        p.setColor(0xFFFFFFFF);
-        p.setTypeface(amiriBold(c));
-        // double-bold: filled and outlined, so the name stays thick at status bar size
+        p.setColor(0xFF000000);
+        p.setTypeface(font(c, "ghora_lemonada"));
+        p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
         p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
         p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
-        String word = "ﷲ";
+        String word = "\uFDF2";
         android.graphics.Rect b = new android.graphics.Rect();
         p.setTextSize(100f);
-        p.setStrokeWidth(5f);
+        p.setStrokeWidth(2f);
         p.getTextBounds(word, 0, word.length(), b);
-        float s = Math.min((size - 12f) / b.width(), (size - 12f) / b.height());
+        float target = size * 0.66f;
+        float s = Math.min(target / b.width(), target / b.height());
         p.setTextSize(100f * s);
-        p.setStrokeWidth(5f * s);
+        p.setStrokeWidth(2f * s);
         p.getTextBounds(word, 0, word.length(), b);
-        // a little taller than wide, so it reads bigger in the small icon slot
-        float sy = Math.min(1.25f, (size - 10f) / b.height());
-        canvas.save();
-        canvas.scale(1f, sy, size / 2f, size / 2f);
         canvas.drawText(word, size / 2f - b.exactCenterX(), size / 2f - b.exactCenterY(), p);
-        canvas.restore();
         allah = bmp;
         return bmp;
     }
