@@ -56,7 +56,7 @@ public class ZikrService extends Service {
     static final String ACTION_POPUP_NOW = "com.ghora.zikrbar.POPUP_NOW";
     static final String ACTION_PREVIEW_PERIODIC = "com.ghora.zikrbar.PREVIEW_PERIODIC";
 
-    private static final String CHANNEL = "zikr_bar";
+    private static final String CHANNEL = "zikr_bar_v2";
     private static final String CHANNEL_REMIND = "zikr_reminder";
     private static final int NOTIF_ID = 1;
     private static final String CHANNEL_HEADS = "zikr_heads";
@@ -249,7 +249,8 @@ public class ZikrService extends Service {
     @android.annotation.TargetApi(26)
     private void createChannels() {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        NotificationChannel ch = new NotificationChannel(CHANNEL, L.t("app_name"), NotificationManager.IMPORTANCE_LOW);
+        try { nm.deleteNotificationChannel("zikr_bar"); } catch (RuntimeException ignored) { }
+        NotificationChannel ch = new NotificationChannel(CHANNEL, L.t("app_name"), NotificationManager.IMPORTANCE_DEFAULT);
         ch.setShowBadge(false);
         ch.setSound(null, null);
         ch.enableVibration(false);
