@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'com.ghora.zikrbar'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.ghora.zikrbar'
         minSdk 23
-        targetSdk 34
-        versionCode 54
-        versionName '4.8.4'
+        targetSdk 36
+        versionCode 55
+        versionName '4.9.0'
     }
 
     // Fixed key so every new build installs as an update over the old one
@@ -24,13 +24,25 @@ android {
         }
     }
 
+    if (System.getenv('UPLOAD_STORE_FILE')) {
+        signingConfigs {
+            upload {
+                storeFile file(System.getenv('UPLOAD_STORE_FILE'))
+                storePassword System.getenv('UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         debug {
             signingConfig signingConfigs.zikr
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.zikr
+            // Play upload key: comes from GitHub Secrets (env), never from the code
+            signingConfig signingConfigs.hasProperty('upload') ? signingConfigs.upload : signingConfigs.zikr
         }
     }
 

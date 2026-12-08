@@ -171,13 +171,6 @@ public class HealthActivity extends Activity {
 
     private void askBattery() {
         try {
-            if (Build.VERSION.SDK_INT >= 23) {
-                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
-                return;
-            }
-        } catch (RuntimeException ignored) {
-        }
-        try {
             startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
         } catch (RuntimeException e) {
             appSettings();

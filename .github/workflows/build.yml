@@ -14,6 +14,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      UPLOAD_KS_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,10 +26,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
 
       - name: Build APK
         run: gradle lintDebug assembleDebug --no-daemon
+
+      - name: Build signed AAB for Google Play (only if upload key secrets exist)
+        if: ${{ env.UPLOAD_KS_B64 != '' }}
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          echo "$UPLOAD_KS_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          export UPLOAD_STORE_FILE="$RUNNER_TEMP/upload.keystore"
+          gradle bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab ZikrYad.aab
+          rm -f "$RUNNER_TEMP/upload.keystore"
 
       - name: Rename APK
         run: |
@@ -35,6 +50,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk ZikrYad.apk
           cp app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk ZikrYad-32bit.apk
           cp app/build/outputs/apk/debug/app-universal-debug.apk ZikrYad-Universal.apk
+          ls ZikrYad.aab 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         with:
@@ -43,6 +59,8 @@ jobs:
             ZikrYad.apk
             ZikrYad-32bit.apk
             ZikrYad-Universal.apk
+            ZikrYad.aab
+          if-no-files-found: warn
 
       - name: Publish release (direct download link)
         uses: softprops/action-gh-release@v2
@@ -53,4 +71,5 @@ jobs:
             ZikrYad.apk
             ZikrYad-32bit.apk
             ZikrYad-Universal.apk
+            ZikrYad.aab
           make_latest: true
