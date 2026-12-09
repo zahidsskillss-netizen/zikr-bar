@@ -1524,7 +1524,7 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(k.iconGap(iconCircle(morning ? R.drawable.ic_sun : R.drawable.ic_moon, 0,
+        head.addView(k.iconGap(iconCircle(morning ? R.drawable.ic_sun : R.drawable.ic_moon, null,
                 morning ? 0xFFE08A00 : 0xFF3F51B5, morning ? 0xFFFFF1D6 : 0xFFE6E9FA, 56), 0));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
@@ -1591,10 +1591,10 @@ public class MainActivity extends Activity {
         c.setOnClickListener(v -> startActivity(new Intent(this, AdhkarActivity.class)));
         LinearLayout ic = new LinearLayout(this);
         ic.setOrientation(LinearLayout.HORIZONTAL);
-        ic.addView(iconCircle(R.drawable.ic_sun, 0, 0xFFE08A00, 0xFFFFF1D6, 42));
+        ic.addView(iconCircle(R.drawable.ic_sun, null, 0xFFE08A00, 0xFFFFF1D6, 42));
         View gap = new View(this);
         ic.addView(gap, new LinearLayout.LayoutParams(k.dp(6), 1));
-        ic.addView(iconCircle(R.drawable.ic_moon, 0, 0xFF3F51B5, 0xFFE6E9FA, 42));
+        ic.addView(iconCircle(R.drawable.ic_moon, null, 0xFF3F51B5, 0xFFE6E9FA, 42));
         c.addView(ic);
         TextView t = k.title(L.t("hm_ma"), 15.5f, W_INK);
         t.setPadding(0, k.dp(12), 0, 0);
