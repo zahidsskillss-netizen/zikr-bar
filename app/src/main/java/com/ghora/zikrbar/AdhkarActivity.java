@@ -56,7 +56,7 @@ public class AdhkarActivity extends Activity {
         Theme.window(this);
         cat = getIntent().getIntExtra(EXTRA_TAB, AdhkarData.HUB);
         scroll = new ScrollView(this);
-        setContentView(scroll);
+        setContentView(cat == AdhkarData.HUB ? BottomNav.wrap(this, scroll, BottomNav.ADHKAR) : scroll);
         build();
     }
 

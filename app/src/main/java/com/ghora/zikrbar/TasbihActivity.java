@@ -98,9 +98,9 @@ public class TasbihActivity extends Activity {
                     android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
             frame.addView(root, new android.widget.FrameLayout.LayoutParams(
                     android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-            setContentView(frame);
+            setContentView(BottomNav.wrap(this, frame, BottomNav.TASBIH));
         } else {
-            setContentView(root);
+            setContentView(BottomNav.wrap(this, root, BottomNav.TASBIH));
         }
         select(idx, 0);
     }

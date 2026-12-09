@@ -59,7 +59,8 @@ public class MainActivity extends Activity {
         k = new Kit(this);
         Theme.window(this);
         section = getIntent().getStringExtra("section");
-        if (section == null) setContentView(SupportActivity.withFab(this, build()));
+        if (section == null) setContentView(BottomNav.wrap(this, SupportActivity.withFab(this, build()), BottomNav.HOME));
+        else if (section.equals("morepage")) setContentView(BottomNav.wrap(this, AdManager.withBanner(this, build()), BottomNav.MORE));
         else setContentView(AdManager.withBanner(this, build()));
         if (section == null) {
             showGuideOnce();
@@ -87,6 +88,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (section == null) autoStartBar();
         if (Prefs.running(this) && !Prefs.sp(this).getBoolean("healthAsked", false)) {
             Prefs.sp(this).edit().putBoolean("healthAsked", true).apply();
             startActivity(new Intent(this, HealthActivity.class));
@@ -117,7 +119,8 @@ public class MainActivity extends Activity {
     // =============================== UI ===============================
 
     private View build() {
-        if (section != null) return buildSection();
+        if (section != null) return section.equals("morepage") ? buildMorePage() : buildSection();
+        if (true) return buildHome();
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -1318,6 +1321,7 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         if (highlightBox != null) fillHighlight();
+        paintHome();
         binding = true;
         boolean running = Prefs.running(this);
         boolean canDraw = Settings.canDrawOverlays(this);
@@ -1377,6 +1381,393 @@ public class MainActivity extends Activity {
             setSub("tasks", nTasks > 0 ? L.num(nTasks) : "", GREEN);
         }
         binding = false;
+    }
+
+
+    // ============================ new home (white cards) ============================
+
+    private static final int W_INK = 0xFF16231A, W_MUTED = 0xFF5F7066, W_GREEN = 0xFF0F7A4B, W_SOFT = 0xFFE8F3EC;
+    private TextView activeChip;
+    private final java.util.Map<String, TextView> wsubs = new java.util.HashMap<>();
+
+    /** Switches the status bar dhikr on by itself the first time the app is opened (once permission is there). */
+    private void autoStartBar() {
+        android.content.SharedPreferences sp = Prefs.sp(this);
+        if (sp.getBoolean("autoBar", false)) return;
+        if (!hasNotificationPermission()) return;
+        sp.edit().putBoolean("autoBar", true).apply();
+        if (!Prefs.running(this)) startBar();
+    }
+
+    private GradientDrawable fill(int color, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(k.dp(radiusDp));
+        return g;
+    }
+
+    private LinearLayout whiteCard(float radiusDp) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x220F7A4B), fill(0xFFFFFFFF, radiusDp), null));
+        c.setElevation(k.dp(4));
+        c.setClickable(true);
+        return c;
+    }
+
+    private View iconCircle(int res, String glyph, int color, int bg, float sizeDp) {
+        FrameLayout f = new FrameLayout(this);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(bg);
+        f.setBackground(g);
+        if (res != 0) {
+            ImageView iv = new ImageView(this);
+            iv.setImageResource(res);
+            iv.setColorFilter(color);
+            f.addView(iv, new FrameLayout.LayoutParams(k.dp(sizeDp * 0.54f), k.dp(sizeDp * 0.54f), Gravity.CENTER));
+        } else {
+            TextView t = new TextView(this);
+            t.setText(glyph);
+            t.setTypeface(k.amiriBold);
+            t.setTextSize(sizeDp * 0.4f);
+            t.setTextColor(color);
+            t.setGravity(Gravity.CENTER);
+            t.setIncludeFontPadding(false);
+            f.addView(t, new FrameLayout.LayoutParams(-1, -1));
+        }
+        f.setLayoutParams(new LinearLayout.LayoutParams(k.dp(sizeDp), k.dp(sizeDp)));
+        return f;
+    }
+
+    /** Morning until the afternoon, then evening (and again for the small hours). */
+    private int homeCat() {
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if (h >= 15 || h < 3) return AdhkarData.EVENING;
+        if (h >= 12 && AdhkarData.allDone(this, AdhkarData.MORNING)) return AdhkarData.EVENING;
+        return AdhkarData.MORNING;
+    }
+
+    private View buildHome() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        root.setPadding(k.dp(16), k.dp(14), k.dp(16), k.dp(110));
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
+
+        // top: logo + name, and the small "active" tick
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        logo.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        logo.setBackground(fill(0x00000000, 10));
+        logo.setClipToOutline(true);
+        top.addView(logo, new LinearLayout.LayoutParams(k.dp(38), k.dp(38)));
+        TextView name = k.title(L.t("app_name"), 21, INK);
+        name.setPaddingRelative(k.dp(10), 0, 0, 0);
+        top.addView(name, k.weight());
+        activeChip = k.strong("", 12.5f, 0xFFFFFFFF);
+        activeChip.setPadding(k.dp(12), k.dp(6), k.dp(12), k.dp(7));
+        activeChip.setOnClickListener(v -> {
+            if (!Prefs.running(this)) startBar();
+        });
+        top.addView(activeChip);
+        root.addView(top, k.matchWrap());
+
+        root.addView(homeNowCard(), k.topMargin(16));
+
+        LinearLayout r1 = new LinearLayout(this);
+        r1.setOrientation(LinearLayout.HORIZONTAL);
+        r1.setClipChildren(false);
+        r1.addView(gridMa(), gridLp());
+        r1.addView(gridCard(R.drawable.ic_lock, null, "unlock", L.t("c_unl_t"), 0xFF6C4DD0, 0xFFEDE8FB,
+                v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "unlock"))), gridLp());
+        root.addView(r1, k.topMargin(14));
+
+        LinearLayout r2 = new LinearLayout(this);
+        r2.setOrientation(LinearLayout.HORIZONTAL);
+        r2.setClipChildren(false);
+        r2.addView(gridCard(R.drawable.ic_beads, null, "tasbih", L.t("hm_btn"), 0xFF0F7A4B, 0xFFE3F4EA,
+                v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "tasbih"))), gridLp());
+        r2.addView(gridCard(0, "\uFDF2", "names", L.t("names99"), 0xFFB07A0A, 0xFFFBF0D2,
+                v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.NAMES))), gridLp());
+        root.addView(r2, k.topMargin(14));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setClipChildren(false);
+        scroll.addView(root);
+        return scroll;
+    }
+
+    private LinearLayout.LayoutParams gridLp() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, k.dp(158), 1f);
+        lp.setMargins(k.dp(7), 0, k.dp(7), 0);
+        return lp;
+    }
+
+    /** The big card on top: this time of day's adhkar (morning or evening), with progress and a start button. */
+    private View homeNowCard() {
+        final int cat = homeCat();
+        AdhkarData.Item[] items = AdhkarData.items(this, cat);
+        int[] left = AdhkarData.left(this, cat);
+        int done = AdhkarData.doneCount(left);
+        boolean morning = cat == AdhkarData.MORNING;
+
+        LinearLayout c = whiteCard(28);
+        c.setPadding(k.dp(18), k.dp(18), k.dp(18), k.dp(18));
+        View.OnClickListener open = v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, cat));
+        c.setOnClickListener(open);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(k.iconGap(iconCircle(morning ? R.drawable.ic_sun : R.drawable.ic_moon, 0,
+                morning ? 0xFFE08A00 : 0xFF3F51B5, morning ? 0xFFFFF1D6 : 0xFFE6E9FA, 56), 0));
+        LinearLayout tx = new LinearLayout(this);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        tx.setPaddingRelative(k.dp(14), 0, 0, 0);
+        tx.addView(k.title(L.t(AdhkarData.nameKey(cat)), 20, W_INK));
+        if (items.length > 0) {
+            TextView pr = k.strong(done == items.length ? L.t("done") : L.f("prog", L.num(done), L.num(items.length)), 13, W_MUTED);
+            pr.setPadding(0, k.dp(4), 0, 0);
+            tx.addView(pr);
+        }
+        head.addView(tx, k.weight());
+        c.addView(head);
+
+        if (items.length > 0) {
+            android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(items.length);
+            bar.setProgress(done);
+            bar.setProgressTintList(ColorStateList.valueOf(W_GREEN));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xFFE3EAE5));
+            c.addView(bar, k.topMargin(14));
+            int next = -1;
+            for (int i = 0; i < left.length; i++) if (left[i] > 0) { next = i; break; }
+            if (next >= 0) {
+                TextView ar = k.arabic(items[next].text, 17, W_INK);
+                ar.setMaxLines(2);
+                ar.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                ar.setTextDirection(View.TEXT_DIRECTION_RTL);
+                ar.setPadding(0, k.dp(12), 0, 0);
+                c.addView(ar, k.matchWrap());
+            }
+        }
+        String go = done == items.length && items.length > 0 ? L.t("hl_again") : done > 0 ? L.t("hl_continue") : L.t("hl_start");
+        TextView b = k.strong(go + "  " + (L.rtl() ? "\u2190" : "\u2192"), 16, 0xFFFFFFFF);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(0, k.dp(13), 0, k.dp(14));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), fill(W_GREEN, 18), null));
+        b.setOnClickListener(open);
+        c.addView(b, k.topMargin(14));
+        return c;
+    }
+
+    /** One of the four big square cards. */
+    private View gridCard(int res, String glyph, String id, String title, int color, int bg, View.OnClickListener open) {
+        LinearLayout c = whiteCard(26);
+        c.setPadding(k.dp(14), k.dp(16), k.dp(14), k.dp(14));
+        c.setOnClickListener(open);
+        c.addView(iconCircle(res, glyph, color, bg, 52));
+        TextView t = k.title(title, 15.5f, W_INK);
+        t.setPadding(0, k.dp(12), 0, 0);
+        t.setMaxLines(2);
+        c.addView(t);
+        TextView s = k.strong("", 12.5f, W_MUTED);
+        s.setPadding(0, k.dp(4), 0, 0);
+        s.setMaxLines(1);
+        c.addView(s);
+        wsubs.put(id, s);
+        return c;
+    }
+
+    /** The morning-and-evening card: one tap on "morning" or "evening". */
+    private View gridMa() {
+        LinearLayout c = whiteCard(26);
+        c.setPadding(k.dp(14), k.dp(16), k.dp(14), k.dp(14));
+        c.setOnClickListener(v -> startActivity(new Intent(this, AdhkarActivity.class)));
+        LinearLayout ic = new LinearLayout(this);
+        ic.setOrientation(LinearLayout.HORIZONTAL);
+        ic.addView(iconCircle(R.drawable.ic_sun, 0, 0xFFE08A00, 0xFFFFF1D6, 42));
+        View gap = new View(this);
+        ic.addView(gap, new LinearLayout.LayoutParams(k.dp(6), 1));
+        ic.addView(iconCircle(R.drawable.ic_moon, 0, 0xFF3F51B5, 0xFFE6E9FA, 42));
+        c.addView(ic);
+        TextView t = k.title(L.t("hm_ma"), 15.5f, W_INK);
+        t.setPadding(0, k.dp(12), 0, 0);
+        t.setMaxLines(2);
+        c.addView(t);
+        LinearLayout pills = new LinearLayout(this);
+        pills.setOrientation(LinearLayout.HORIZONTAL);
+        pills.setPadding(0, k.dp(6), 0, 0);
+        pills.addView(pill(shortName(AdhkarData.MORNING), AdhkarData.MORNING));
+        View g2 = new View(this);
+        pills.addView(g2, new LinearLayout.LayoutParams(k.dp(6), 1));
+        pills.addView(pill(shortName(AdhkarData.EVENING), AdhkarData.EVENING));
+        c.addView(pills);
+        return c;
+    }
+
+    private String shortName(int cat) {
+        String[] w = L.t(AdhkarData.nameKey(cat)).split(" ");
+        // "د سهار اذکار" -> the time-of-day word (second word in Pashto, first in English/Arabic)
+        if (L.lang == L.PS && w.length >= 2) return w[1];
+        return w[0];
+    }
+
+    private TextView pill(String text, int cat) {
+        TextView p = k.strong(text, 11.5f, W_GREEN);
+        p.setPadding(k.dp(10), k.dp(4), k.dp(10), k.dp(5));
+        p.setBackground(new RippleDrawable(ColorStateList.valueOf(0x330F7A4B), fill(W_SOFT, 14), null));
+        p.setOnClickListener(v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, cat)));
+        return p;
+    }
+
+    /** Updates the small status lines on the white cards and the "active" tick. */
+    private void paintHome() {
+        boolean running = Prefs.running(this);
+        if (activeChip != null) {
+            activeChip.setText(running ? "\u2705  " + L.t("hm_active") : "\u25CB  " + L.t("hm_inactive"));
+            activeChip.setBackground(fill(running ? W_GREEN : 0xFFB26A00, 16));
+        }
+        boolean canDraw = Settings.canDrawOverlays(this);
+        setWhite("unlock", Prefs.unlockPopup(this) && canDraw && running);
+        setWhite("tasbih", Prefs.overlay(this) && canDraw && running);
+        setWhite("face", FaceService.running);
+        setWhite("bar", running);
+        TextView nm = wsubs.get("names");
+        if (nm != null) nm.setText(L.num(99));
+        TextView tk = wsubs.get("tasks");
+        if (tk != null) {
+            int n = Tasks.pendingCount(this);
+            tk.setText(n > 0 ? L.num(n) : "");
+            tk.setTextColor(W_GREEN);
+        }
+        TextView tl = wsubs.get("tilawat");
+        if (tl != null) {
+            TilawatData.Mark last = TilawatData.latest(this);
+            tl.setText(last == null ? "" : TilawatData.describe(last));
+        }
+    }
+
+    private void setWhite(String id, boolean on) {
+        TextView s = wsubs.get(id);
+        if (s == null) return;
+        s.setText(on ? L.t("on") : L.t("off"));
+        s.setTextColor(on ? W_GREEN : W_MUTED);
+    }
+
+    // ============================ "More" page ============================
+
+    private void openFeature(String id) {
+        if (id.equals("tilawat")) startActivity(new Intent(this, TilawatActivity.class));
+        else if (id.equals("tasks")) startActivity(new Intent(this, TasksActivity.class));
+        else if (id.equals("prayer")) startActivity(new Intent(this, PrayerActivity.class));
+        else if (id.equals("duas")) startActivity(new Intent(this, DuaActivity.class));
+        else if (id.equals("words")) startActivity(new Intent(this, SalahWordsActivity.class));
+        else if (id.equals("names")) startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.NAMES));
+        else startActivity(new Intent(this, SectionActivity.class).putExtra("section", id));
+    }
+
+    private View moreRow(String emoji, String id, String title, View.OnClickListener click) {
+        LinearLayout r = whiteCard(20);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(k.dp(14), k.dp(12), k.dp(14), k.dp(12));
+        TextView e = new TextView(this);
+        e.setText(emoji);
+        e.setTextSize(19);
+        e.setGravity(Gravity.CENTER);
+        e.setIncludeFontPadding(false);
+        e.setBackground(fill(W_SOFT, 16));
+        r.addView(e, new LinearLayout.LayoutParams(k.dp(44), k.dp(44)));
+        LinearLayout tx = new LinearLayout(this);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        tx.setPaddingRelative(k.dp(12), 0, k.dp(8), 0);
+        TextView t = k.title(title, 15.5f, W_INK);
+        t.setMaxLines(2);
+        tx.addView(t);
+        TextView s = k.strong("", 12.5f, W_MUTED);
+        s.setMaxLines(1);
+        s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        s.setVisibility(View.GONE);
+        tx.addView(s);
+        if (id != null) wsubs.put(id, s);
+        r.addView(tx, k.weight());
+        TextView ch = k.title(L.rtl() ? "\u2039" : "\u203A", 22, 0xFF9AA79F);
+        r.addView(ch);
+        r.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = k.matchWrap();
+        lp.topMargin = k.dp(10);
+        r.setLayoutParams(lp);
+        return r;
+    }
+
+    private View buildMorePage() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        root.setPadding(k.dp(16), k.dp(16), k.dp(16), k.dp(30));
+        root.setClipChildren(false);
+
+        root.addView(k.title(L.t("nav_more"), 26, INK), k.matchWrap());
+
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.addView(toolChip("\u25D0  " + L.NAMES[L.lang] + "  \u25BE", v -> chooseLanguage()));
+        tools.addView(toolChip("\u2726", v -> chooseTheme()));
+        tools.addView(toolChip("\u2197  " + L.t("share_now"), v -> InfoActivity.share(this)));
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(tools);
+        root.addView(hs, k.topMargin(12));
+
+        Object[][] rows = {
+                {"\uD83D\uDD4C", "prayer", L.t("tile_prayer")},
+                {"\uD83E\uDD32", "duas", L.t("tile_duas")},
+                {"\uD83D\uDCD6", "tilawat", L.t("tl_title")},
+                {"\u2705", "tasks", L.t("tk_tile")},
+                {"\uD83D\uDD14", "reminder", L.t("c_rem_t")},
+                {"\uD83D\uDCDD", "list", L.t("c_list_t")},
+                {"\uD83D\uDC44", "face", L.t("c_face_t")},
+                {"\uFDF2", "bar", L.t("c_bar_t")},
+                {"\uD83D\uDCD6", "words", L.t("sw_title")},
+        };
+        for (Object[] r : rows) {
+            final String id = (String) r[1];
+            root.addView(moreRow((String) r[0], id, (String) r[2], v -> openFeature(id)));
+        }
+
+        root.addView(moreRow("\uFDF2", null, L.t("nav_about"), v -> startActivity(new Intent(this, InfoActivity.class).putExtra(InfoActivity.EXTRA_PAGE, InfoActivity.PAGE_ABOUT))));
+        root.addView(moreRow("\uD83D\uDC64", null, L.t("nav_dev"), v -> startActivity(new Intent(this, InfoActivity.class).putExtra(InfoActivity.EXTRA_PAGE, InfoActivity.PAGE_DEV))));
+        root.addView(moreRow("\u2699\uFE0F", null, L.t("hl_t"), v -> startActivity(new Intent(this, HealthActivity.class))));
+        root.addView(moreRow("\u2764", null, L.t("ad_btn"), v -> SupportActivity.open(this)));
+
+        TextView credit = k.text(L.t("credit"), 12.5f, MUTED);
+        credit.setGravity(Gravity.CENTER);
+        credit.setPadding(k.dp(8), k.dp(22), k.dp(8), 0);
+        root.addView(credit);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setClipChildren(false);
+        scroll.addView(root);
+        return scroll;
+    }
+
+    private TextView toolChip(String text, View.OnClickListener click) {
+        TextView c = k.strong(text, 13.5f, W_GREEN);
+        c.setPadding(k.dp(14), k.dp(8), k.dp(14), k.dp(9));
+        c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x330F7A4B), fill(0xFFFFFFFF, 18), null));
+        c.setElevation(k.dp(2));
+        c.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMarginEnd(k.dp(8));
+        lp.bottomMargin = k.dp(4);
+        c.setLayoutParams(lp);
+        return c;
     }
 
     // ============================ helpers ============================
