@@ -18,7 +18,7 @@ import android.view.View;
 public class TasbihView extends View {
 
     /** The designs offered, in picker order (ids; 6–8 are the white, gold and black ring counters). */
-    static final int[] STYLES = {15, 16, 17, 6, 7, 8, 0, 2, 3, 10, 11, 12, 13, 14};
+    static final int[] STYLES = {20, 21, 22, 23, 24, 25};
     static final int COUNT = STYLES.length;
 
     static String name(int id) {
@@ -186,6 +186,18 @@ public class TasbihView extends View {
                 h = pillH(15) + dp(2) + BMP_H * sc;
                 break;
             }
+            case 20:
+            case 21:
+            case 22:
+            case 23:
+            case 24:
+            case 25: {
+                android.graphics.Bitmap pb = photoBitmap(style - 20);
+                float sc = photoScale(pb);
+                w = Math.max((pb == null ? 100 : pb.getWidth()) * sc, pillW(15, maxPill));
+                h = pillH(15) + dp(2) + (pb == null ? 100 : pb.getHeight()) * sc;
+                break;
+            }
             case 15:
             case 16:
             case 17:
@@ -226,6 +238,12 @@ public class TasbihView extends View {
             case 2: drawBeads(c, w); break;
             case 3: drawPill(c, w); break;
             case 4: drawGold(c, w); break;
+            case 20:
+            case 21:
+            case 22:
+            case 23:
+            case 24:
+            case 25: drawPhoto(c, w, style - 20); break;
             case 15:
             case 16:
             case 17: drawTally(c, w, style - 15); break;
@@ -294,6 +312,80 @@ public class TasbihView extends View {
         sevenSeg(c, String.valueOf(count), lcd, 0xFF2B322A);
     }
 
+
+
+    // ---------- photo-real 3D counters (cut-out product renders with a live count on the screen) ----------
+    private static final int[] PHOTO_RES = {R.drawable.tasbih_p1, R.drawable.tasbih_p2, R.drawable.tasbih_p3,
+            R.drawable.tasbih_p4, R.drawable.tasbih_p5, R.drawable.tasbih_p6};
+    private static final android.graphics.Bitmap[] PHOTO_BMP = new android.graphics.Bitmap[6];
+    /** Screen corners (TL, TR, BR, BL) as fractions of the picture. */
+    private static final float[][] PHOTO_Q = {
+            {0.211f, 0.246f, 0.782f, 0.246f, 0.782f, 0.383f, 0.211f, 0.383f},
+            {0.369f, 0.115f, 0.694f, 0.080f, 0.684f, 0.199f, 0.384f, 0.226f},
+            {0.165f, 0.176f, 0.586f, 0.257f, 0.533f, 0.365f, 0.122f, 0.284f},
+            {0.496f, 0.182f, 0.664f, 0.161f, 0.679f, 0.307f, 0.527f, 0.328f},
+            {0.283f, 0.162f, 0.614f, 0.186f, 0.594f, 0.348f, 0.273f, 0.323f},
+            {0.330f, 0.126f, 0.809f, 0.126f, 0.809f, 0.246f, 0.330f, 0.246f}};
+    /** 0 = dark LCD digits, 1 = bold white digits, 2 = white LCD digits. */
+    private static final int[] PHOTO_KIND = {0, 1, 2, 2, 2, 0};
+
+    private android.graphics.Bitmap photoBitmap(int i) {
+        if (PHOTO_BMP[i] == null) {
+            PHOTO_BMP[i] = android.graphics.BitmapFactory.decodeResource(getResources(), PHOTO_RES[i]);
+        }
+        return PHOTO_BMP[i];
+    }
+
+    private float photoScale(android.graphics.Bitmap b) {
+        if (b == null) return 1;
+        return dp(150) / Math.max(b.getWidth(), b.getHeight());
+    }
+
+    private final android.graphics.Matrix pm = new android.graphics.Matrix();
+
+    private void drawPhoto(Canvas c, float w, int i) {
+        float cx = w / 2;
+        pill(c, cx, 0, 15, dp(220), 0xB0000000, Color.WHITE);
+        android.graphics.Bitmap b = photoBitmap(i);
+        if (b == null) return;
+        float sc = photoScale(b);
+        float bw = b.getWidth() * sc, bh = b.getHeight() * sc;
+        float left = cx - bw / 2, top = pillH(15) + dp(2);
+        r.set(left, top, left + bw, top + bh);
+        c.drawBitmap(b, null, r, bp);
+        float[] q = PHOTO_Q[i];
+        float[] dst = new float[8];
+        for (int k = 0; k < 4; k++) {
+            dst[k * 2] = left + q[k * 2] * bw;
+            dst[k * 2 + 1] = top + q[k * 2 + 1] * bh;
+        }
+        final float W = 200, H = 100;
+        pm.setPolyToPoly(new float[]{0, 0, W, 0, W, H, 0, H}, 0, dst, 0, 4);
+        c.save();
+        c.concat(pm);
+        RectF box = new RectF(0, 0, W, H);
+        String n = String.valueOf(count);
+        int kind = PHOTO_KIND[i];
+        if (kind == 0) {
+            if (i == 0) {
+                p.setShader(null);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFFF4F6F1);
+                c.drawRect(box, p);
+            }
+            sevenSeg(c, n, box, 0xFF16181A);
+        } else if (kind == 1) {
+            np.setTypeface(Typeface.DEFAULT_BOLD);
+            np.setColor(Color.WHITE);
+            np.setTextSize(H * 0.95f);
+            float tw = np.measureText(n);
+            if (tw > W * 0.95f) np.setTextSize(H * 0.95f * W * 0.95f / tw);
+            centerText(c, np, n, W / 2, H / 2);
+        } else {
+            sevenSeg(c, n, box, 0xFFFFFFFF);
+        }
+        c.restore();
+    }
 
     // body top, body bottom, button top, button bottom, glow
     private static final int[][] TALLY = {
