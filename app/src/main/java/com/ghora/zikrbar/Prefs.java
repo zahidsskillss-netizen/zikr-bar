@@ -325,7 +325,7 @@ public final class Prefs {
 
     static float unlockSizeMul(Context c) {
         int v = unlockSize(c);
-        return v == 0 ? 0.72f : v == 2 ? 1.18f : 1f;
+        return v == 0 ? 0.55f : v == 2 ? 1f : 0.78f;
     }
 
     /** The design to use now; "change every time" goes through all designs in turn. */

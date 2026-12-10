@@ -1386,7 +1386,30 @@ public class MainActivity extends Activity {
 
     // ============================ new home (white cards) ============================
 
-    private static final int W_INK = 0xFF16231A, W_MUTED = 0xFF5F7066, W_GREEN = 0xFF0F7A4B, W_SOFT = 0xFFE8F3EC;
+    private int W_INK = 0xFF16231A, W_MUTED = 0xFF5F7066, W_GREEN = 0xFF0F7A4B, W_SOFT = 0xFFE8F3EC, W_BTN = 0xFF0F7A4B, W_TRACK = 0xFFE3EAE5;
+
+    /** The two light themes (colourful and white) keep solid white cards; every other theme gets see-through glass cards. */
+    private boolean glassCards() {
+        return Theme.glass && Theme.id != Theme.SUNRISE && Theme.id != Theme.FROST;
+    }
+
+    private void wTheme() {
+        if (glassCards()) {
+            W_INK = Kit.INK;
+            W_MUTED = Kit.MUTED;
+            W_GREEN = Kit.GREEN;
+            W_SOFT = Kit.SOFT;
+            W_BTN = Kit.GREEN2;
+            W_TRACK = Theme.ov(0x30);
+        } else {
+            W_INK = 0xFF16231A;
+            W_MUTED = 0xFF5F7066;
+            W_GREEN = 0xFF0F7A4B;
+            W_SOFT = 0xFFE8F3EC;
+            W_BTN = 0xFF0F7A4B;
+            W_TRACK = 0xFFE3EAE5;
+        }
+    }
     private TextView activeChip;
     private final java.util.Map<String, TextView> wsubs = new java.util.HashMap<>();
 
@@ -1409,8 +1432,13 @@ public class MainActivity extends Activity {
     private LinearLayout whiteCard(float radiusDp) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x220F7A4B), fill(0xFFFFFFFF, radiusDp), null));
-        c.setElevation(k.dp(4));
+        if (glassCards()) {
+            c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), Theme.card(k.dp(radiusDp), k.dp(1.2f)), null));
+            c.setElevation(0);
+        } else {
+            c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x220F7A4B), fill(0xFFFFFFFF, radiusDp), null));
+            c.setElevation(k.dp(4));
+        }
         c.setClickable(true);
         return c;
     }
@@ -1449,6 +1477,7 @@ public class MainActivity extends Activity {
     }
 
     private View buildHome() {
+        wTheme();
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -1492,8 +1521,8 @@ public class MainActivity extends Activity {
         r2.setClipChildren(false);
         r2.addView(gridCard(R.drawable.ic_beads, null, "tasbih", L.t("hm_btn"), 0xFF0F7A4B, 0xFFE3F4EA,
                 v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "tasbih"))), gridLp());
-        r2.addView(gridCard(0, "\uFDF2", "names", L.t("names99"), 0xFFB07A0A, 0xFFFBF0D2,
-                v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.NAMES))), gridLp());
+        r2.addView(gridCard(R.drawable.ic_book, null, "words", L.t("sw_title"), 0xFFB07A0A, 0xFFFBF0D2,
+                v -> startActivity(new Intent(this, SalahWordsActivity.class))), gridLp());
         root.addView(r2, k.topMargin(14));
 
         ScrollView scroll = new ScrollView(this);
@@ -1543,7 +1572,7 @@ public class MainActivity extends Activity {
             bar.setMax(items.length);
             bar.setProgress(done);
             bar.setProgressTintList(ColorStateList.valueOf(W_GREEN));
-            bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xFFE3EAE5));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(W_TRACK));
             c.addView(bar, k.topMargin(14));
             int next = -1;
             for (int i = 0; i < left.length; i++) if (left[i] > 0) { next = i; break; }
@@ -1560,7 +1589,7 @@ public class MainActivity extends Activity {
         TextView b = k.strong(go + "  " + (L.rtl() ? "\u2190" : "\u2192"), 16, 0xFFFFFFFF);
         b.setGravity(Gravity.CENTER);
         b.setPadding(0, k.dp(13), 0, k.dp(14));
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), fill(W_GREEN, 18), null));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), fill(W_BTN, 18), null));
         b.setOnClickListener(open);
         c.addView(b, k.topMargin(14));
         return c;
@@ -1631,15 +1660,13 @@ public class MainActivity extends Activity {
         boolean running = Prefs.running(this);
         if (activeChip != null) {
             activeChip.setText(running ? "\u2705  " + L.t("hm_active") : "\u25CB  " + L.t("hm_inactive"));
-            activeChip.setBackground(fill(running ? W_GREEN : 0xFFB26A00, 16));
+            activeChip.setBackground(fill(running ? W_BTN : 0xFFB26A00, 16));
         }
         boolean canDraw = Settings.canDrawOverlays(this);
         setWhite("unlock", Prefs.unlockPopup(this) && canDraw && running);
         setWhite("tasbih", Prefs.overlay(this) && canDraw && running);
         setWhite("face", FaceService.running);
         setWhite("bar", running);
-        TextView nm = wsubs.get("names");
-        if (nm != null) nm.setText(L.num(99));
         TextView tk = wsubs.get("tasks");
         if (tk != null) {
             int n = Tasks.pendingCount(this);
@@ -1707,6 +1734,7 @@ public class MainActivity extends Activity {
     }
 
     private View buildMorePage() {
+        wTheme();
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);

@@ -321,13 +321,13 @@ public class TasbihView extends View {
     /** Screen corners (TL, TR, BR, BL) as fractions of the picture. */
     private static final float[][] PHOTO_Q = {
             {0.211f, 0.246f, 0.782f, 0.246f, 0.782f, 0.383f, 0.211f, 0.383f},
-            {0.369f, 0.115f, 0.694f, 0.080f, 0.684f, 0.199f, 0.384f, 0.226f},
+            {0.367f, 0.112f, 0.698f, 0.077f, 0.688f, 0.196f, 0.382f, 0.225f},
             {0.221f, 0.185f, 0.527f, 0.265f, 0.488f, 0.371f, 0.190f, 0.291f},
             {0.455f, 0.135f, 0.679f, 0.106f, 0.766f, 0.300f, 0.536f, 0.325f},
             {0.268f, 0.138f, 0.528f, 0.167f, 0.443f, 0.337f, 0.194f, 0.303f},
             {0.330f, 0.126f, 0.809f, 0.126f, 0.809f, 0.246f, 0.330f, 0.246f}};
     /** 0 = dark LCD digits, 1 = bold white digits, 2 = white LCD digits. */
-    private static final int[] PHOTO_KIND = {0, 1, 2, 2, 2, 0};
+    private static final int[] PHOTO_KIND = {0, 1, 1, 1, 1, 0};
     /** Soft colour glow behind each design. */
     private static final int[] PHOTO_GLOW = {0xFF2D5BFF, 0xFF9FB4FF, 0xFF3FE0A0, 0xFFE0A93C, 0xFFD4504A, 0xFFFFE600};
 
