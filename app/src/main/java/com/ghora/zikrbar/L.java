@@ -280,6 +280,12 @@ final class L {
         p("d33", "نیلی ټالي شمېرونکی ۲", "شمارنده آبی ۲", "Blue tally 2", "نیلا ٹیلی ۲", "العدّاد الأزرق ٢");
         p("d34", "زرین ټالي شمېرونکی", "شمارنده طلایی", "Gold tally counter", "سنہری ٹیلی", "العدّاد الذهبي");
         p("d35", "تور او زرین کړۍ", "حلقه مشکی و طلایی", "Black & gold ring", "سیاہ و سنہری رنگ", "الخاتم الأسود والذهبي");
+        p("d40", "سپینه برجه (نوې)", "سپینه برجه (نوې)", "White smart band", "White smart band", "White smart band");
+        p("d41", "سبزه او زرینه کړۍ", "سبزه او زرینه کړۍ", "Green & gold ring", "Green & gold ring", "Green & gold ring");
+        p("d42", "تور نقش‌دار زرین کړۍ", "تور نقش‌دار زرین کړۍ", "Black engraved gold ring", "Black engraved gold ring", "Black engraved gold ring");
+        p("d43", "نیلی سپینه کړۍ", "نیلی سپینه کړۍ", "Blue silver ring", "Blue silver ring", "Blue silver ring");
+        p("d44", "شنه ګرده کړۍ", "شنه ګرده کړۍ", "Green round ring", "Green round ring", "Green round ring");
+        p("d45", "سره چوکاټي زرین کړۍ", "سره چوکاټي زرین کړۍ", "Red square gold ring", "Red square gold ring", "Red square gold ring");
         p("d20", "نیلی ټالي شمېرونکی", "شمارنده آبی", "Blue tally counter", "نیلا ٹیلی کاؤنٹر", "العدّاد الأزرق");
         p("d26", "سپینه کړۍ — ژیړ کرښه", "حلقه سفید — لبه زرد", "White ring — yellow edge", "سفید رنگ — پیلا کنارہ", "الخاتم الأبيض — حافة صفراء");
         p("d21", "سپینه کړۍ — شنه کرښه", "حلقه سفید — لبه سبز", "White ring — green edge", "سفید رنگ — سبز کنارہ", "الخاتم الأبيض — حافة خضراء");

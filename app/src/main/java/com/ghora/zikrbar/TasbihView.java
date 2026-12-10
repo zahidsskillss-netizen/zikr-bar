@@ -18,7 +18,7 @@ import android.view.View;
 public class TasbihView extends View {
 
     /** The designs offered, in picker order (ids; 6–8 are the white, gold and black ring counters). */
-    static final int[] STYLES = {35, 30, 31, 32, 33, 34, 10, 11, 12, 13, 14};
+    static final int[] STYLES = {40, 41, 42, 43, 44, 45, 35, 32, 33, 10, 11, 12, 13, 14};
     static final int COUNT = STYLES.length;
 
     static String name(int id) {
@@ -198,8 +198,14 @@ public class TasbihView extends View {
             case 32:
             case 33:
             case 34:
-            case 35: {
-                android.graphics.Bitmap pb = photoBitmap(style >= 30 ? style - 23 : style - 20);
+            case 35:
+            case 40:
+            case 41:
+            case 42:
+            case 43:
+            case 44:
+            case 45: {
+                android.graphics.Bitmap pb = photoBitmap(style >= 40 ? style - 27 : style >= 30 ? style - 23 : style - 20);
                 float sc = photoScale(pb);
                 w = Math.max((pb == null ? 100 : pb.getWidth()) * sc, pillW(15, maxPill));
                 h = pillH(15) + dp(2) + (pb == null ? 100 : pb.getHeight()) * sc;
@@ -258,6 +264,12 @@ public class TasbihView extends View {
             case 33:
             case 34:
             case 35: drawPhoto(c, w, style - 23); break;
+            case 40:
+            case 41:
+            case 42:
+            case 43:
+            case 44:
+            case 45: drawPhoto(c, w, style - 27); break;
             case 15:
             case 16:
             case 17: drawTally(c, w, style - 15); break;
@@ -329,11 +341,8 @@ public class TasbihView extends View {
 
 
     // ---------- photo-real 3D counters (cut-out product renders with a live count on the screen) ----------
-    private static final int[] PHOTO_RES = {R.drawable.tasbih_p1, R.drawable.tasbih_p2, R.drawable.tasbih_p3,
-            R.drawable.tasbih_p4, R.drawable.tasbih_p5, R.drawable.tasbih_p6, R.drawable.tasbih_p7,
-            R.drawable.tasbih_p8, R.drawable.tasbih_p9, R.drawable.tasbih_p10, R.drawable.tasbih_p11,
-            R.drawable.tasbih_p12, R.drawable.tasbih_p13};
-    private static final android.graphics.Bitmap[] PHOTO_BMP = new android.graphics.Bitmap[13];
+    private static final int[] PHOTO_RES = {R.drawable.tasbih_p13, R.drawable.tasbih_p13, R.drawable.tasbih_p13, R.drawable.tasbih_p13, R.drawable.tasbih_p13, R.drawable.tasbih_p13, R.drawable.tasbih_p13, R.drawable.tasbih_p13, R.drawable.tasbih_p13, R.drawable.tasbih_p10, R.drawable.tasbih_p11, R.drawable.tasbih_p13, R.drawable.tasbih_p13, R.drawable.tasbih_p14, R.drawable.tasbih_p15, R.drawable.tasbih_p16, R.drawable.tasbih_p17, R.drawable.tasbih_p18, R.drawable.tasbih_p19};
+    private static final android.graphics.Bitmap[] PHOTO_BMP = new android.graphics.Bitmap[19];
     /** Screen corners (TL, TR, BR, BL) as fractions of the picture. */
     private static final float[][] PHOTO_Q = {
             {0.211f, 0.246f, 0.782f, 0.246f, 0.782f, 0.383f, 0.211f, 0.383f},
@@ -348,13 +357,19 @@ public class TasbihView extends View {
             {0.561f, 0.207f, 0.833f, 0.212f, 0.828f, 0.329f, 0.556f, 0.327f},
             {0.482f, 0.258f, 0.814f, 0.258f, 0.814f, 0.384f, 0.482f, 0.384f},
             {0.464f, 0.166f, 0.797f, 0.166f, 0.797f, 0.303f, 0.464f, 0.303f},
-            {0.583f, 0.159f, 0.806f, 0.162f, 0.806f, 0.253f, 0.583f, 0.251f}};
+            {0.583f, 0.159f, 0.806f, 0.162f, 0.806f, 0.253f, 0.583f, 0.251f},
+            {0.600f, 0.274f, 0.904f, 0.259f, 0.904f, 0.390f, 0.602f, 0.422f},
+            {0.455f, 0.171f, 0.786f, 0.180f, 0.786f, 0.303f, 0.455f, 0.299f},
+            {0.542f, 0.199f, 0.798f, 0.199f, 0.794f, 0.316f, 0.538f, 0.316f},
+            {0.305f, 0.224f, 0.595f, 0.227f, 0.590f, 0.339f, 0.300f, 0.335f},
+            {0.218f, 0.215f, 0.562f, 0.237f, 0.558f, 0.369f, 0.222f, 0.347f},
+            {0.253f, 0.230f, 0.502f, 0.243f, 0.493f, 0.373f, 0.249f, 0.373f}};
     /** 0 = dark LCD digits, 1 = bold white digits, 2 = white LCD digits. */
-    private static final int[] PHOTO_KIND = {0, 1, 1, 1, 1, 0, 1, 1, 0, 3, 0, 0, 0};
+    private static final int[] PHOTO_KIND = {0, 1, 1, 1, 1, 0, 1, 1, 0, 3, 0, 0, 0, 1, 2, 3, 3, 2, 2};
     /** Accent colour of the 3D digits. */
-    private static final int[] PHOTO_ACC = {0xFF16181A, 0xFF22C55E, 0xFFE0A93C, 0xFFE0A93C, 0xFFD4504A, 0xFF16181A, 0xFFFACC15, 0xFFFFFFFF, 0xFF16181A, 0xFF4D7CFF, 0xFF16181A, 0xFF16181A, 0xFF16181A};
+    private static final int[] PHOTO_ACC = {0xFF16181A, 0xFF22C55E, 0xFFE0A93C, 0xFFE0A93C, 0xFFD4504A, 0xFF16181A, 0xFFFACC15, 0xFFFFFFFF, 0xFF16181A, 0xFF4D7CFF, 0xFF16181A, 0xFF16181A, 0xFF16181A, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
     /** Soft colour glow behind each design. */
-    private static final int[] PHOTO_GLOW = {0xFF2D5BFF, 0xFF22C55E, 0xFF3FE0A0, 0xFFE0A93C, 0xFFD4504A, 0xFFFFE600, 0xFFFACC15, 0xFFE8EEF2, 0xFF2D5BFF, 0xFFD4504A, 0xFF2D5BFF, 0xFFE0A93C, 0xFFE0A93C};
+    private static final int[] PHOTO_GLOW = {0xFF2D5BFF, 0xFF22C55E, 0xFF3FE0A0, 0xFFE0A93C, 0xFFD4504A, 0xFFFFE600, 0xFFFACC15, 0xFFE8EEF2, 0xFF2D5BFF, 0xFFD4504A, 0xFF2D5BFF, 0xFFE0A93C, 0xFFE0A93C, 0xFFE8EEF2, 0xFFE0A93C, 0xFFE0A93C, 0xFF2D5BFF, 0xFF22C55E, 0xFFD4504A};
 
     private android.graphics.Bitmap photoBitmap(int i) {
         if (PHOTO_BMP[i] == null) {
