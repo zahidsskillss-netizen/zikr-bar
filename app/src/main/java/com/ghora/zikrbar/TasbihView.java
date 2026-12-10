@@ -322,12 +322,14 @@ public class TasbihView extends View {
     private static final float[][] PHOTO_Q = {
             {0.211f, 0.246f, 0.782f, 0.246f, 0.782f, 0.383f, 0.211f, 0.383f},
             {0.369f, 0.115f, 0.694f, 0.080f, 0.684f, 0.199f, 0.384f, 0.226f},
-            {0.165f, 0.176f, 0.586f, 0.257f, 0.533f, 0.365f, 0.122f, 0.284f},
-            {0.496f, 0.182f, 0.664f, 0.161f, 0.679f, 0.307f, 0.527f, 0.328f},
-            {0.283f, 0.162f, 0.614f, 0.186f, 0.594f, 0.348f, 0.273f, 0.323f},
+            {0.221f, 0.185f, 0.527f, 0.265f, 0.488f, 0.371f, 0.190f, 0.291f},
+            {0.455f, 0.135f, 0.679f, 0.106f, 0.766f, 0.300f, 0.536f, 0.325f},
+            {0.273f, 0.104f, 0.599f, 0.140f, 0.500f, 0.358f, 0.182f, 0.306f},
             {0.330f, 0.126f, 0.809f, 0.126f, 0.809f, 0.246f, 0.330f, 0.246f}};
     /** 0 = dark LCD digits, 1 = bold white digits, 2 = white LCD digits. */
     private static final int[] PHOTO_KIND = {0, 1, 2, 2, 2, 0};
+    /** Soft colour glow behind each design. */
+    private static final int[] PHOTO_GLOW = {0xFF2D5BFF, 0xFF9FB4FF, 0xFF3FE0A0, 0xFFE0A93C, 0xFFD4504A, 0xFFFFE600};
 
     private android.graphics.Bitmap photoBitmap(int i) {
         if (PHOTO_BMP[i] == null) {
@@ -351,6 +353,25 @@ public class TasbihView extends View {
         float sc = photoScale(b);
         float bw = b.getWidth() * sc, bh = b.getHeight() * sc;
         float left = cx - bw / 2, top = pillH(15) + dp(2);
+        // soft glow and ground shadow behind the picture
+        float gx = left + bw / 2, gy = top + bh * 0.5f, gr = Math.min(bw, bh) * 0.62f + dp(6);
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new RadialGradient(gx, gy, gr, (PHOTO_GLOW[i] & 0x00FFFFFF) | 0x50000000, PHOTO_GLOW[i] & 0x00FFFFFF, Shader.TileMode.CLAMP));
+        c.drawCircle(gx, gy, gr, p);
+        p.setShader(null);
+        if (i == 2) {
+            float sx = left + bw * 0.40f, sy = top + bh * 0.33f;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(2));
+            p.setColor(0x663FE0A0);
+            c.drawCircle(sx, sy, bw * 0.46f, p);
+            p.setColor(0x883FE0A0);
+            c.drawCircle(sx, sy, bw * 0.34f, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+        p.setColor(0x33000000);
+        r.set(left + bw * 0.16f, top + bh - dp(4), left + bw * 0.84f, top + bh + dp(5));
+        c.drawOval(r, p);
         r.set(left, top, left + bw, top + bh);
         c.drawBitmap(b, null, r, bp);
         float[] q = PHOTO_Q[i];
