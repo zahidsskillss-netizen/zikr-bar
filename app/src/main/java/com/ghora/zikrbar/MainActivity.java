@@ -1529,6 +1529,15 @@ public class MainActivity extends Activity {
                 v -> startActivity(new Intent(this, SalahWordsActivity.class))), gridLp());
         root.addView(r2, k.topMargin(14));
 
+        LinearLayout r3 = new LinearLayout(this);
+        r3.setOrientation(LinearLayout.HORIZONTAL);
+        r3.setClipChildren(false);
+        r3.addView(gridCard(R.drawable.ic_bell, null, "reminder", L.t("c_rem_t"), 0xFFD9480F, 0xFFFFE8D6,
+                v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "reminder"))), gridLp());
+        r3.addView(gridCard(R.drawable.ic_book, null, "tilawat", L.t("tl_title"), 0xFF1F7A8C, 0xFFDDF1F5,
+                v -> startActivity(new Intent(this, TilawatActivity.class))), gridLp());
+        root.addView(r3, k.topMargin(14));
+
         ScrollView scroll = new ScrollView(this);
         scroll.setClipChildren(false);
         scroll.addView(root);

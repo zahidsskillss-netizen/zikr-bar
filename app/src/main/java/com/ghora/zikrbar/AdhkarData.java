@@ -189,7 +189,7 @@ final class AdhkarData {
 
     /** Design of the page that opens from the sleep reminder (SleepActivity.CARD … LIST). */
     static int sleepStyle(Context c) {
-        return Math.max(0, Math.min(3, sp(c).getInt("sleepStyle", 0)));
+        return Math.max(0, Math.min(3, sp(c).getInt("sleepStyle", 1)));
     }
 
     static void setSleepStyle(Context c, int s) {

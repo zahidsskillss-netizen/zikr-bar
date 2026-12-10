@@ -321,19 +321,22 @@ public class SupportActivity extends Activity {
         final View ring = new View(a);
         GradientDrawable rg = new GradientDrawable();
         rg.setShape(GradientDrawable.OVAL);
-        rg.setStroke(k.dp(2.5f), 0xAA2ECC71);
+        rg.setStroke(k.dp(2.5f), 0xAAFF5A5F);
         ring.setBackground(rg);
         circleBox.addView(ring, new FrameLayout.LayoutParams(k.dp(60), k.dp(60), Gravity.CENTER));
 
         TextView c = new TextView(a);
-        c.setText("💚");
+        c.setText("\u2764\uFE0F");
         c.setTextSize(26);
         c.setGravity(Gravity.CENTER);
         c.setIncludeFontPadding(false);
         GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF2ECC71, 0xFF0B6B3B});
+                new int[]{0xFFFF6B6B, 0xFFB3121E});
         cg.setShape(GradientDrawable.OVAL);
-        cg.setStroke(k.dp(2), 0xFFF3E3A5);
+        cg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        cg.setGradientCenter(0.35f, 0.3f);
+        cg.setGradientRadius(k.dp(48));
+        cg.setStroke(k.dp(2.5f), 0xFFFFE08A);
         c.setBackground(cg);
         c.setElevation(k.dp(10));
         circleBox.addView(c, new FrameLayout.LayoutParams(k.dp(60), k.dp(60), Gravity.CENTER));
@@ -342,7 +345,7 @@ public class SupportActivity extends Activity {
         TextView cap = k.strong(L.t("sp_btn"), 11, WHITE);
         cap.setGravity(Gravity.CENTER);
         cap.setPadding(k.dp(9), k.dp(3), k.dp(9), k.dp(4));
-        cap.setBackground(k.rounded(0xE60B5A32, 12, 0x88F3E3A5));
+        cap.setBackground(k.rounded(0xF0B3121E, 12, 0xCCFFE08A));
         cap.setElevation(k.dp(6));
         cap.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);

@@ -114,10 +114,10 @@ public class InfoActivity extends Activity {
         root.addView(me);
 
         LinearLayout contact = k.card("☎", L.t("contact"), null);
-        contact.addView(contactRow(L.t("whatsapp"), PHONE, WHATSAPP_LINK));
         contact.addView(contactRow(L.t("telegram"), "t.me/zahid_af", TELEGRAM));
-        contact.addView(contactRow(L.t("facebook"), "zahidalokozi", FACEBOOK));
-        contact.addView(contactRow(L.t("call"), PHONE, "tel:" + PHONE));
+        contact.addView(contactRow(L.t("facebook"), "Ghora Graphics", FACEBOOK));
+        contact.addView(contactRow(L.t("website"), "ghoragraphics.com", WEBSITE));
+        contact.addView(contactRow(L.t("call"), "", "tel:" + PHONE));
         root.addView(contact);
 
         root.addView(ghoraAd());
@@ -205,7 +205,7 @@ public class InfoActivity extends Activity {
         call.setGravity(Gravity.CENTER);
         call.setPadding(0, k.dp(16), 0, k.dp(10));
         ad.addView(call);
-        ad.addView(k.goldButton(L.t("whatsapp") + ": " + PHONE, v -> open(WHATSAPP_LINK)), k.matchWrap());
+        ad.addView(k.goldButton(L.t("website") + ": ghoragraphics.com", v -> open(WEBSITE)), k.matchWrap());
         LinearLayout more = k.row();
         more.addView(darkButton(L.t("telegram"), v -> open(TELEGRAM)), k.weight());
         more.addView(k.gap(8));
