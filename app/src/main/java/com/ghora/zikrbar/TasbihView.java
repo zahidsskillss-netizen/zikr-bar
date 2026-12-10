@@ -18,7 +18,7 @@ import android.view.View;
 public class TasbihView extends View {
 
     /** The designs offered, in picker order (ids; 6–8 are the white, gold and black ring counters). */
-    static final int[] STYLES = {20, 21, 23, 24, 25, 10, 11, 12, 13, 14};
+    static final int[] STYLES = {20, 21, 26, 23, 24, 25, 10, 11, 12, 13, 14};
     static final int COUNT = STYLES.length;
 
     static String name(int id) {
@@ -191,7 +191,8 @@ public class TasbihView extends View {
             case 22:
             case 23:
             case 24:
-            case 25: {
+            case 25:
+            case 26: {
                 android.graphics.Bitmap pb = photoBitmap(style - 20);
                 float sc = photoScale(pb);
                 w = Math.max((pb == null ? 100 : pb.getWidth()) * sc, pillW(15, maxPill));
@@ -243,7 +244,8 @@ public class TasbihView extends View {
             case 22:
             case 23:
             case 24:
-            case 25: drawPhoto(c, w, style - 20); break;
+            case 25:
+            case 26: drawPhoto(c, w, style - 20); break;
             case 15:
             case 16:
             case 17: drawTally(c, w, style - 15); break;
@@ -316,20 +318,23 @@ public class TasbihView extends View {
 
     // ---------- photo-real 3D counters (cut-out product renders with a live count on the screen) ----------
     private static final int[] PHOTO_RES = {R.drawable.tasbih_p1, R.drawable.tasbih_p2, R.drawable.tasbih_p3,
-            R.drawable.tasbih_p4, R.drawable.tasbih_p5, R.drawable.tasbih_p6};
-    private static final android.graphics.Bitmap[] PHOTO_BMP = new android.graphics.Bitmap[6];
+            R.drawable.tasbih_p4, R.drawable.tasbih_p5, R.drawable.tasbih_p6, R.drawable.tasbih_p7};
+    private static final android.graphics.Bitmap[] PHOTO_BMP = new android.graphics.Bitmap[7];
     /** Screen corners (TL, TR, BR, BL) as fractions of the picture. */
     private static final float[][] PHOTO_Q = {
             {0.211f, 0.246f, 0.782f, 0.246f, 0.782f, 0.383f, 0.211f, 0.383f},
-            {0.367f, 0.112f, 0.698f, 0.077f, 0.688f, 0.196f, 0.382f, 0.225f},
+            {0.357f, 0.134f, 0.676f, 0.100f, 0.666f, 0.217f, 0.372f, 0.244f},
             {0.221f, 0.185f, 0.527f, 0.265f, 0.488f, 0.371f, 0.190f, 0.291f},
             {0.455f, 0.135f, 0.679f, 0.106f, 0.766f, 0.300f, 0.536f, 0.325f},
             {0.268f, 0.138f, 0.528f, 0.167f, 0.443f, 0.337f, 0.194f, 0.303f},
-            {0.330f, 0.126f, 0.809f, 0.126f, 0.809f, 0.246f, 0.330f, 0.246f}};
+            {0.330f, 0.126f, 0.809f, 0.126f, 0.809f, 0.246f, 0.330f, 0.246f},
+            {0.357f, 0.134f, 0.676f, 0.100f, 0.666f, 0.217f, 0.372f, 0.244f}};
     /** 0 = dark LCD digits, 1 = bold white digits, 2 = white LCD digits. */
-    private static final int[] PHOTO_KIND = {0, 1, 1, 1, 1, 0};
+    private static final int[] PHOTO_KIND = {0, 1, 1, 1, 1, 0, 1};
+    /** Accent colour of the 3D digits. */
+    private static final int[] PHOTO_ACC = {0xFF16181A, 0xFF22C55E, 0xFFE0A93C, 0xFFE0A93C, 0xFFD4504A, 0xFF16181A, 0xFFFACC15};
     /** Soft colour glow behind each design. */
-    private static final int[] PHOTO_GLOW = {0xFF2D5BFF, 0xFF9FB4FF, 0xFF3FE0A0, 0xFFE0A93C, 0xFFD4504A, 0xFFFFE600};
+    private static final int[] PHOTO_GLOW = {0xFF2D5BFF, 0xFF22C55E, 0xFF3FE0A0, 0xFFE0A93C, 0xFFD4504A, 0xFFFFE600, 0xFFFACC15};
 
     private android.graphics.Bitmap photoBitmap(int i) {
         if (PHOTO_BMP[i] == null) {
@@ -396,11 +401,28 @@ public class TasbihView extends View {
             }
             sevenSeg(c, n, box, 0xFF16181A);
         } else if (kind == 1) {
+            // 3D digits: a dark extrusion behind, an accent outline, a white face
             np.setTypeface(Typeface.DEFAULT_BOLD);
-            np.setColor(Color.WHITE);
-            np.setTextSize(H * 0.95f);
+            float ts = H * 0.95f;
+            np.setTextSize(ts);
             float tw = np.measureText(n);
-            if (tw > W * 0.95f) np.setTextSize(H * 0.95f * W * 0.95f / tw);
+            if (tw > W * 0.9f) {
+                ts = ts * W * 0.9f / tw;
+                np.setTextSize(ts);
+            }
+            int acc = PHOTO_ACC[i];
+            int dark = Color.rgb((Color.red(acc) * 45) / 100, (Color.green(acc) * 45) / 100, (Color.blue(acc) * 45) / 100);
+            np.setStyle(Paint.Style.FILL);
+            for (int e = 8; e >= 1; e--) {
+                np.setColor(e == 8 ? 0x66000000 : dark);
+                centerText(c, np, n, W / 2 + e * 0.55f, H / 2 + e * 0.8f);
+            }
+            np.setStyle(Paint.Style.STROKE);
+            np.setStrokeWidth(ts * 0.045f);
+            np.setColor(acc);
+            centerText(c, np, n, W / 2, H / 2);
+            np.setStyle(Paint.Style.FILL);
+            np.setColor(Color.WHITE);
             centerText(c, np, n, W / 2, H / 2);
         } else {
             sevenSeg(c, n, box, 0xFFFFFFFF);
