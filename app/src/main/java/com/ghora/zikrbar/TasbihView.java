@@ -18,7 +18,7 @@ import android.view.View;
 public class TasbihView extends View {
 
     /** The designs offered, in picker order (ids; 6–8 are the white, gold and black ring counters). */
-    static final int[] STYLES = {20, 21, 22, 23, 24, 25};
+    static final int[] STYLES = {20, 21, 23, 24, 25, 10, 11, 12, 13, 14};
     static final int COUNT = STYLES.length;
 
     static String name(int id) {
@@ -324,7 +324,7 @@ public class TasbihView extends View {
             {0.369f, 0.115f, 0.694f, 0.080f, 0.684f, 0.199f, 0.384f, 0.226f},
             {0.221f, 0.185f, 0.527f, 0.265f, 0.488f, 0.371f, 0.190f, 0.291f},
             {0.455f, 0.135f, 0.679f, 0.106f, 0.766f, 0.300f, 0.536f, 0.325f},
-            {0.273f, 0.104f, 0.599f, 0.140f, 0.500f, 0.358f, 0.182f, 0.306f},
+            {0.268f, 0.138f, 0.528f, 0.167f, 0.443f, 0.337f, 0.194f, 0.303f},
             {0.330f, 0.126f, 0.809f, 0.126f, 0.809f, 0.246f, 0.330f, 0.246f}};
     /** 0 = dark LCD digits, 1 = bold white digits, 2 = white LCD digits. */
     private static final int[] PHOTO_KIND = {0, 1, 2, 2, 2, 0};
