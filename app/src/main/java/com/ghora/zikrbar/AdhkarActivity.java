@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.VibrationEffect;
@@ -186,7 +187,19 @@ public class AdhkarActivity extends Activity {
         }
         TextView s = k.strong(sub, 12, subColor);
         s.setGravity(Gravity.CENTER);
-        tx.addView(s);
+        if (Theme.glass) {
+            s.setTextColor(0xFFFFF0B0);
+            s.setPadding(k.dp(14), k.dp(3), k.dp(14), k.dp(4));
+            GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Kit.GREEN2, Kit.DARK});
+            pill.setCornerRadius(k.dp(14));
+            pill.setStroke(k.dp(1.2f), Kit.GOLD_LINE);
+            s.setBackground(pill);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+            sp.gravity = Gravity.CENTER_HORIZONTAL;
+            tx.addView(s, sp);
+        } else {
+            tx.addView(s);
+        }
         t.addView(tx, wide ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1) : k.matchWrap());
 
         t.setOnClickListener(v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(EXTRA_TAB, c)));

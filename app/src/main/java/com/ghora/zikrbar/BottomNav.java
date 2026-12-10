@@ -29,7 +29,7 @@ final class BottomNav {
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
         View bar = bar(a, selected);
-        if (Theme.id == Theme.NOOR) {
+        if (Theme.glass) {
             FrameLayout holder = new FrameLayout(a);
             int m = Math.round(a.getResources().getDisplayMetrics().density * 8);
             holder.setPadding(m, 0, m, m);
@@ -47,11 +47,15 @@ final class BottomNav {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         bar.setPadding(k.dp(6), k.dp(6), k.dp(6), k.dp(6));
-        final boolean noor = Theme.id == Theme.NOOR;
+        final boolean noor = Theme.glass;
+        final int gold = Theme.id == Theme.NOOR ? 0xFFE3B53A : Kit.GOLD_LINE;
+        final int idleC = Theme.id == Theme.NOOR ? 0xFF4F6F5E : (Theme.dark ? 0xFFC5D3CC : Kit.MUTED);
+        final int activeC = Theme.dark ? Kit.GOLD : Kit.GREEN;
         if (noor) {
-            GradientDrawable nb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFFFFFDF1, 0xFFF7F0CD});
+            GradientDrawable nb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, Theme.id == Theme.NOOR ? new int[]{0xFFFFFDF1, 0xFFF7F0CD}
+                    : Theme.dark ? new int[]{0xFF1B2F33, 0xFF10201F} : new int[]{0xFFFFFFFF, 0xFFFBF5DC});
             nb.setCornerRadius(k.dp(30));
-            nb.setStroke(k.dp(2.2f), 0xFFE3B53A);
+            nb.setStroke(k.dp(2.2f), gold);
             bar.setBackground(nb);
             bar.setElevation(k.dp(6));
         } else {
@@ -70,12 +74,12 @@ final class BottomNav {
             FrameLayout pill = new FrameLayout(a);
             ImageView ic = new ImageView(a);
             ic.setImageResource(ICONS[i]);
-            ic.setColorFilter(on ? 0xFFFFFFFF : (noor ? 0xFF4F6F5E : IDLE));
+            ic.setColorFilter(on ? 0xFFFFFFFF : (noor ? idleC : IDLE));
             pill.addView(ic, new FrameLayout.LayoutParams(k.dp(22), k.dp(22), Gravity.CENTER));
             if (on && noor) {
-                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1F9A6B, 0xFF0B5A3F});
+                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, Theme.id == Theme.NOOR ? new int[]{0xFF1F9A6B, 0xFF0B5A3F} : new int[]{Kit.GREEN2, Kit.DARK});
                 g.setCornerRadius(k.dp(18));
-                g.setStroke(k.dp(2f), 0xFFF1D98A);
+                g.setStroke(k.dp(2f), Theme.id == Theme.NOOR ? 0xFFF1D98A : Kit.GOLD);
                 pill.setBackground(g);
             } else if (on) {
                 GradientDrawable g = new GradientDrawable();
@@ -85,7 +89,7 @@ final class BottomNav {
             }
             t.addView(pill, new LinearLayout.LayoutParams(k.dp(54), k.dp(30)));
 
-            TextView label = k.strong(L.t(KEYS[i]), 11.5f, on ? ACTIVE : (noor ? 0xFF4F6F5E : IDLE));
+            TextView label = k.strong(L.t(KEYS[i]), 11.5f, on ? (noor ? activeC : ACTIVE) : (noor ? idleC : IDLE));
             label.setGravity(Gravity.CENTER);
             label.setPadding(0, k.dp(3), 0, 0);
             t.addView(label);

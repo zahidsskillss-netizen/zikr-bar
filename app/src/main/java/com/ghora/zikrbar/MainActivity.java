@@ -1740,8 +1740,13 @@ public class MainActivity extends Activity {
         e.setTextSize(19);
         e.setGravity(Gravity.CENTER);
         e.setIncludeFontPadding(false);
-        e.setBackground(fill(W_SOFT, 16));
-        r.addView(e, new LinearLayout.LayoutParams(k.dp(44), k.dp(44)));
+        if (Theme.glass) {
+            e.setBackground(new Kit.Medallion(k.dp(48)));
+            e.setTextSize(18);
+        } else {
+            e.setBackground(fill(W_SOFT, 16));
+        }
+        r.addView(e, new LinearLayout.LayoutParams(k.dp(Theme.glass ? 48 : 44), k.dp(Theme.glass ? 48 : 44)));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
         tx.setPaddingRelative(k.dp(12), 0, k.dp(8), 0);
@@ -1755,8 +1760,18 @@ public class MainActivity extends Activity {
         tx.addView(s);
         if (id != null) wsubs.put(id, s);
         r.addView(tx, k.weight());
-        TextView ch = k.title(L.rtl() ? "\u2039" : "\u203A", 22, 0xFF9AA79F);
-        r.addView(ch);
+        TextView ch = k.title(L.rtl() ? "\u2039" : "\u203A", 22, Theme.glass ? 0xFFFFFFFF : 0xFF9AA79F);
+        if (Theme.glass) {
+            ch.setGravity(Gravity.CENTER);
+            ch.setIncludeFontPadding(false);
+            GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Kit.GREEN2, Kit.DARK});
+            cg.setShape(GradientDrawable.OVAL);
+            cg.setStroke(k.dp(1.5f), Kit.GOLD_LINE);
+            ch.setBackground(cg);
+            r.addView(ch, new LinearLayout.LayoutParams(k.dp(30), k.dp(30)));
+        } else {
+            r.addView(ch);
+        }
         r.setOnClickListener(click);
         LinearLayout.LayoutParams lp = k.matchWrap();
         lp.topMargin = k.dp(10);
@@ -1772,13 +1787,13 @@ public class MainActivity extends Activity {
         root.setPadding(k.dp(16), k.dp(16), k.dp(16), k.dp(30));
         root.setClipChildren(false);
 
-        if (Theme.id == Theme.NOOR) {
+        if (Theme.glass) {
             TextView plate = k.title(L.t("nav_more"), 26, 0xFFFFF0B0);
             plate.setGravity(Gravity.CENTER);
             plate.setPadding(k.dp(30), k.dp(8), k.dp(30), k.dp(12));
-            GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1F9A6B, 0xFF0B5A3F});
+            GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, Theme.id == Theme.NOOR ? new int[]{0xFF1F9A6B, 0xFF0B5A3F} : new int[]{Kit.GREEN2, Kit.DARK});
             pg.setCornerRadius(k.dp(26));
-            pg.setStroke(k.dp(2.4f), 0xFFE3B53A);
+            pg.setStroke(k.dp(2.4f), Theme.id == Theme.NOOR ? 0xFFE3B53A : Kit.GOLD_LINE);
             plate.setBackground(pg);
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
             plp.gravity = Gravity.CENTER_HORIZONTAL;

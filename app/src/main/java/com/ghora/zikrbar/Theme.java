@@ -283,10 +283,43 @@ final class Theme {
 
         private android.graphics.Bitmap header;
 
+        private static int mix(int a, int b, float t) {
+            int r = 0xFF000000;
+            for (int sh = 0; sh <= 16; sh += 8) {
+                int x = (a >> sh) & 255, y = (b >> sh) & 255;
+                r |= Math.round(x + (y - x) * t) << sh;
+            }
+            return r;
+        }
+
+        private static android.graphics.ColorMatrixColorFilter hue(float deg) {
+            double a = Math.toRadians(deg), cs = Math.cos(a), sn = Math.sin(a);
+            float[] m = {
+                (float) (0.213 + cs * 0.787 - sn * 0.213), (float) (0.715 - cs * 0.715 - sn * 0.715), (float) (0.072 - cs * 0.072 + sn * 0.928), 0, 0,
+                (float) (0.213 - cs * 0.213 + sn * 0.143), (float) (0.715 + cs * 0.285 + sn * 0.140), (float) (0.072 - cs * 0.072 - sn * 0.283), 0, 0,
+                (float) (0.213 - cs * 0.213 - sn * 0.787), (float) (0.715 - cs * 0.715 + sn * 0.715), (float) (0.072 + cs * 0.928 + sn * 0.072), 0, 0,
+                0, 0, 0, 1, 0};
+            return new android.graphics.ColorMatrixColorFilter(m);
+        }
+
+        /** The Noor header scene; other themes get the same scene tinted with their own colours. */
         private void noor(Canvas c, Rect b) {
             float w = b.width(), hh = b.height();
+            int top = 0xFF1B8C70, bot = 0xFFCDEBD6;
+            float shift = 0;
+            switch (id) {
+                case AURORA: top = 0xFF2B3C96; bot = base; shift = 85; break;
+                case EMERALD: top = 0xFF168A4A; bot = base; shift = -18; break;
+                case DAWN: top = 0xFFD9822B; bot = base; shift = -105; break;
+                case FROST: top = 0xFF4A9FA3; bot = base; shift = 28; break;
+                case TURQUOISE: top = 0xFF0E8F90; bot = base; shift = 12; break;
+                case SUNRISE: top = 0xFF4BA3E3; bot = base; shift = 75; break;
+                default: break;
+            }
+            int[] cols = id == NOOR ? new int[]{0xFF1B8C70, 0xFF55BB9F, 0xFF8EDBC3, 0xFFB7E7D2, 0xFFCDEBD6}
+                    : new int[]{top, mix(top, bot, 0.35f), mix(top, bot, 0.7f), mix(top, bot, 0.92f), bot};
             p.setShader(new android.graphics.LinearGradient(0, 0, 0, hh,
-                    new int[]{0xFF1B8C70, 0xFF55BB9F, 0xFF8EDBC3, 0xFFB7E7D2, 0xFFCDEBD6}, new float[]{0f, 0.2f, 0.45f, 0.8f, 1f}, Shader.TileMode.CLAMP));
+                    cols, new float[]{0f, 0.2f, 0.45f, 0.8f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, hh, p);
             p.setShader(null);
             if (header == null) {
@@ -298,14 +331,16 @@ final class Theme {
             }
             if (header != null) {
                 float s = w / header.getWidth();
+                p.setColorFilter(shift == 0 ? null : hue(shift));
                 c.drawBitmap(header, null, new android.graphics.RectF(0, 0, w, header.getHeight() * s), p);
+                p.setColorFilter(null);
             }
         }
 
         @Override
         public void draw(Canvas c) {
             Rect b = getBounds();
-            if (id == NOOR) {
+            if (glass) {
                 noor(c, b);
                 return;
             }

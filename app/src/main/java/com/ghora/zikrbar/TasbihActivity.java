@@ -301,6 +301,17 @@ public class TasbihActivity extends Activity {
         sp().edit().putInt("idx", idx).apply();
         for (int j = 0; j < chips.getChildCount(); j++) {
             boolean sel = j == idx;
+            if (Theme.glass) {
+                GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, sel
+                        ? new int[]{Kit.GREEN2, Kit.DARK}
+                        : Theme.dark ? new int[]{0xFF1B2F33, 0xFF10201F}
+                        : Theme.id == Theme.NOOR ? new int[]{0xFFFFFDF1, 0xFFF7F0CD} : new int[]{0xFFFFFFFF, 0xFFFBF5DC});
+                cg.setCornerRadius(k.dp(22));
+                cg.setStroke(k.dp(sel ? 2.2f : 1.8f), Theme.id == Theme.NOOR ? 0xFFE3B53A : Kit.GOLD_LINE);
+                chips.getChildAt(j).setBackground(cg);
+                ((TextView) chips.getChildAt(j)).setTextColor(sel ? 0xFFFFF0B0 : (Theme.dark ? 0xFFEFFFFC : Kit.INK));
+                continue;
+            }
             chips.getChildAt(j).setBackground(k.rounded(sel ? Theme.ov(0x33) : D_CARD, 20, sel ? D_GOLD : Theme.ov(0x10)));
             ((TextView) chips.getChildAt(j)).setTextColor(sel ? D_GOLD : D_ACCENT);
         }
