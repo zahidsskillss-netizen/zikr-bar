@@ -323,12 +323,12 @@ public class TasbihView extends View {
     /** Screen corners (TL, TR, BR, BL) as fractions of the picture. */
     private static final float[][] PHOTO_Q = {
             {0.211f, 0.246f, 0.782f, 0.246f, 0.782f, 0.383f, 0.211f, 0.383f},
-            {0.357f, 0.134f, 0.676f, 0.100f, 0.666f, 0.217f, 0.372f, 0.244f},
+            {0.437f, 0.140f, 0.764f, 0.452f, 0.563f, 0.560f, 0.236f, 0.248f},
             {0.221f, 0.185f, 0.527f, 0.265f, 0.488f, 0.371f, 0.190f, 0.291f},
             {0.455f, 0.135f, 0.679f, 0.106f, 0.766f, 0.300f, 0.536f, 0.325f},
             {0.268f, 0.138f, 0.528f, 0.167f, 0.443f, 0.337f, 0.194f, 0.303f},
             {0.330f, 0.126f, 0.809f, 0.126f, 0.809f, 0.246f, 0.330f, 0.246f},
-            {0.357f, 0.134f, 0.676f, 0.100f, 0.666f, 0.217f, 0.372f, 0.244f}};
+            {0.437f, 0.140f, 0.764f, 0.452f, 0.563f, 0.560f, 0.236f, 0.248f}};
     /** 0 = dark LCD digits, 1 = bold white digits, 2 = white LCD digits. */
     private static final int[] PHOTO_KIND = {0, 1, 1, 1, 1, 0, 1};
     /** Accent colour of the 3D digits. */
