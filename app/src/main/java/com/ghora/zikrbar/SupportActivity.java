@@ -325,6 +325,7 @@ public class SupportActivity extends Activity {
             case Theme.FROST: pal = new int[]{0xFF8FD8FF, 0xFF0B6FB5, 0xFF38BDF8}; break;
             case Theme.TURQUOISE: pal = new int[]{0xFF5EEAD4, 0xFF0F766E, 0xFF2DD4BF}; break;
             case Theme.CLASSIC: pal = new int[]{0xFF66BB6A, 0xFF1B5E20, 0xFF4CAF50}; break;
+            case Theme.NOOR: pal = new int[]{0xFFFFD166, 0xFFC2540A, 0xFFFFB020}; break;
             case Theme.SUNRISE: pal = new int[]{0xFFFF9E80, 0xFFD84315, 0xFFFF7043}; break;
             default: pal = new int[]{0xFFC4A4FF, 0xFF6D28D9, 0xFFA78BFA};
         }

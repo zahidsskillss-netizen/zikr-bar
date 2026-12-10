@@ -6,6 +6,8 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Bitmap;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -574,10 +576,39 @@ public class TasbihActivity extends Activity {
         private float slide, plus;
         private ValueAnimator anim;
 
+        private float idle;
+        private ValueAnimator idleA;
+        private Bitmap ringBmp;
+
         SpaceCounter(Context c) {
             super(c);
             tp.setTextAlign(Paint.Align.CENTER);
             tp.setTypeface(k.strong);
+        }
+
+        Bitmap ringBmp() {
+            if (ringBmp == null) ringBmp = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.ring_btn);
+            return ringBmp;
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            idleA = ValueAnimator.ofFloat(0f, 1f);
+            idleA.setDuration(3000);
+            idleA.setRepeatCount(ValueAnimator.INFINITE);
+            idleA.setInterpolator(new android.view.animation.LinearInterpolator());
+            idleA.addUpdateListener(a -> {
+                idle = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            idleA.start();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (idleA != null) idleA.cancel();
+            super.onDetachedFromWindow();
         }
 
         void pulse() {
@@ -641,39 +672,102 @@ public class TasbihActivity extends Activity {
             c.drawCircle(cx, hy, s * 0.95f, bp);
             bp.setStyle(Paint.Style.FILL);
 
-            // the number inside a progress ring
-            float ncy = h * 0.46f, rr = Math.min(w * 0.17f, h * 0.2f);
+            // the tap button: a gold-rimmed medallion with the ring counter, breathing ripples and a live count
+            float ncy = h * 0.46f, rr = Math.min(w * 0.2f, h * 0.24f);
+            float press = 1f - 0.09f * plus;
+            for (int j = 0; j < 2; j++) {
+                float ph = (idle + j * 0.5f) % 1f;
+                bp.setStyle(Paint.Style.STROKE);
+                bp.setStrokeWidth(k.dp(2));
+                bp.setColor(((int) ((1f - ph) * 110) << 24) | 0xFFE3B0);
+                c.drawCircle(cx, ncy, rr * (1.05f + ph * 0.55f), bp);
+            }
+            // progress ring
             bp.setStyle(Paint.Style.STROKE);
-            bp.setStrokeWidth(k.dp(3));
+            bp.setStrokeWidth(k.dp(4));
             bp.setColor(0x33FFFFFF);
-            RectF oval = new RectF(cx - rr, ncy - rr, cx + rr, ncy + rr);
+            RectF oval = new RectF(cx - rr * 1.14f, ncy - rr * 1.14f, cx + rr * 1.14f, ncy + rr * 1.14f);
             c.drawArc(oval, 0, 360, false, bp);
             if (g > 0) {
-                bp.setColor(0xFFFFFFFF);
+                bp.setColor(0xFFFFE27A);
                 bp.setStrokeCap(Paint.Cap.ROUND);
                 c.drawArc(oval, -90, 360f * count / g, false, bp);
                 bp.setStrokeCap(Paint.Cap.BUTT);
             }
+            c.save();
+            c.scale(press, press, cx, ncy);
             bp.setStyle(Paint.Style.FILL);
-            bp.setColor(0x33000000);
-            c.drawCircle(cx, ncy, rr - k.dp(2), bp);
-            tp.setColor(0xFFFFFFFF);
-            tp.setTextSize(rr * (count > 999 ? 0.62f : 0.9f));
-            Paint.FontMetrics fm = tp.getFontMetrics();
-            c.drawText(L.num(count), cx, ncy - (fm.ascent + fm.descent) / 2f - rr * 0.08f, tp);
-            tp.setTextSize(sp(10));
-            tp.setColor(0xAAFFFFFF);
-            c.drawText("/ " + (g > 0 ? L.num(g) : "∞"), cx, ncy + rr * 0.62f, tp);
+            bp.setShader(null);
+            bp.setColor(0xFFE0B13A);
+            c.drawCircle(cx, ncy, rr, bp);
+            bp.setColor(0xFFFFF0B0);
+            c.drawCircle(cx, ncy, rr - k.dp(3), bp);
+            bp.setColor(0xFFB98A1C);
+            c.drawCircle(cx, ncy, rr - k.dp(5), bp);
+            bp.setShader(new RadialGradient(cx - rr * 0.3f, ncy - rr * 0.4f, rr * 1.1f,
+                    new int[]{0xFF4FD9A6, 0xFF1A9A73, 0xFF0B5A43}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+            c.drawCircle(cx, ncy, rr - k.dp(7), bp);
+            bp.setShader(null);
+            // light sweeping over the medallion
+            c.save();
+            Path clip = new Path();
+            clip.addCircle(cx, ncy, rr - k.dp(7), Path.Direction.CW);
+            c.clipPath(clip);
+            float sx = cx - rr * 1.5f + ((idle * 1.3f) % 1f) * rr * 3.4f;
+            bp.setShader(new LinearGradient(sx - rr * 0.3f, 0, sx + rr * 0.3f, 0,
+                    new int[]{0x00FFFFFF, 0x4DFFFFFF, 0x00FFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            c.drawRect(cx - rr, ncy - rr, cx + rr, ncy + rr, bp);
+            bp.setShader(null);
+            c.restore();
+            Bitmap rb = ringBmp();
+            if (rb != null) {
+                float rw = rr * 1.5f, rh = rw * rb.getHeight() / rb.getWidth();
+                float oy = ncy - rh * 0.5f + (float) Math.sin(idle * 6.2832f) * k.dp(3) + plus * k.dp(5);
+                float ox = cx - rw * 0.5f;
+                c.save();
+                c.rotate((float) Math.sin(idle * 6.2832f + 1f) * 2.5f, cx, ncy);
+                c.drawBitmap(rb, null, new RectF(ox, oy, ox + rw, oy + rh), null);
+                float sc = rw / rb.getWidth();
+                String num = L.num(count);
+                tp.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD));
+                float ts = 64;
+                tp.setTextSize(ts);
+                float tw = tp.measureText(num);
+                if (tw > 190) ts = ts * 190 / tw;
+                tp.setTextSize(ts);
+                Matrix mx = new Matrix();
+                mx.setPolyToPoly(new float[]{0, 0, 200, 0, 200, 80, 0, 80}, 0, new float[]{
+                        ox + 182 * sc, oy + 68 * sc, ox + 312 * sc, oy + 76 * sc,
+                        ox + 308 * sc, oy + 133 * sc, ox + 180 * sc, oy + 127 * sc}, 0, 4);
+                c.concat(mx);
+                tp.setColor(0xFFFFFFFF);
+                tp.setShadowLayer(8, 0, 0, 0xFFBFFFE0);
+                c.drawText(num, 100, 40 - (tp.ascent() + tp.descent()) / 2f, tp);
+                tp.setShadowLayer(0, 0, 0, 0);
+                tp.setTypeface(k.strong);
+                c.restore();
+            }
+            c.restore();
+            tp.setColor(0xCCFFFFFF);
+            tp.setTextSize(sp(11));
+            c.drawText("/ " + (g > 0 ? L.num(g) : "\u221E"), cx, ncy + rr * 1.14f + k.dp(16), tp);
             if (plus > 0.02f) {
-                tp.setColor(0xFFFF8A4C);
+                tp.setColor(0xFFFFE27A);
                 tp.setAlpha((int) (255 * plus));
-                tp.setTextSize(sp(13));
-                c.drawText("+1", cx + rr * 0.95f, ncy - rr * 0.8f - (1f - plus) * k.dp(14), tp);
+                tp.setTextSize(sp(20));
+                c.drawText("+1", cx + rr * 0.95f, ncy - rr * 0.8f - (1f - plus) * k.dp(26), tp);
                 tp.setAlpha(255);
+                bp.setStyle(Paint.Style.FILL);
+                for (int q = 0; q < 10; q++) {
+                    double ang = q / 10.0 * 6.2832;
+                    float dd = rr * (1.1f + (1f - plus) * 0.7f);
+                    bp.setColor(((int) (plus * 230) << 24) | 0xFFE27A);
+                    c.drawCircle(cx + (float) Math.cos(ang) * dd, ncy + (float) Math.sin(ang) * dd, k.dp(2.2f) * plus + 1, bp);
+                }
             }
             tp.setColor(0xB3FFFFFF);
             tp.setTextSize(sp(13));
-            c.drawText(L.f("tas_rounds", L.num(rounds())), cx, ncy + rr + k.dp(26), tp);
+            c.drawText(L.f("tas_rounds", L.num(rounds())), cx, ncy + rr * 1.14f + k.dp(40), tp);
         }
 
         @Override

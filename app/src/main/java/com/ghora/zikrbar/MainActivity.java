@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.EditText;
@@ -470,8 +471,31 @@ public class MainActivity extends Activity {
         return row;
     }
 
-    /** A hanging, gently swinging arch card (like a tag on a key ring) that opens a section. */
+    /** Second hanging row: tasbih, dhikr reminder, duas. */
+    private View adhkarRow2() {
+        LinearLayout row = k.row();
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(Gravity.CENTER_HORIZONTAL);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        LinearLayout.LayoutParams lp = k.matchWrap();
+        lp.setMargins(0, k.dp(6), 0, k.dp(2));
+        row.setLayoutParams(lp);
+        row.addView(hangCard(L.t("tile_tasbih"), "\uD83D\uDCFF", 0xFF35CDC4, 0xFF0C6290, 0xFFD3F7F2, 0xFFFFFFFF, 0.5f, 1,
+                v -> startActivity(new Intent(this, TasbihActivity.class))));
+        row.addView(hangCard(L.t("c_rem_t"), "\uD83D\uDD14", 0xFFFFB45F, 0xFFE0561F, 0xFFFFE4B5, 0xFFFFFFFF, 1.3f, 2,
+                v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "reminder"))));
+        row.addView(hangCard(L.t("tile_duas"), "\uD83E\uDD32", 0xFFE5557F, 0xFF7C1339, 0xFFFFD3E0, 0xFFFFFFFF, 2.0f, 3,
+                v -> startActivity(new Intent(this, DuaActivity.class))));
+        return row;
+    }
+
     private View hangCard(String title, String glyph, int top, int bottom, int edge, int ink, float phase, View.OnClickListener open) {
+        return hangCard(title, glyph, top, bottom, edge, ink, phase, 0, open);
+    }
+
+    /** A hanging, gently swinging arch card (like a tag on a key ring) that opens a section. kind: 0 pulse, 1 slow spin, 2 bell ring, 3 float. */
+    private View hangCard(String title, String glyph, int top, int bottom, int edge, int ink, float phase, int kind, View.OnClickListener open) {
         FrameLayout box = new FrameLayout(this);
         box.setClipChildren(false);
         box.setClipToPadding(false);
@@ -518,6 +542,37 @@ public class MainActivity extends Activity {
         shA.setCurrentPlayTime((long) (phase * 900));
         android.animation.ObjectAnimator gx = android.animation.ObjectAnimator.ofFloat(g, View.SCALE_X, 1f, 1.14f);
         android.animation.ObjectAnimator gy = android.animation.ObjectAnimator.ofFloat(g, View.SCALE_Y, 1f, 1.14f);
+        android.animation.ObjectAnimator extra = null;
+        if (kind == 1) {
+            extra = android.animation.ObjectAnimator.ofFloat(g, View.ROTATION, 0f, 360f);
+            extra.setDuration(9000);
+            extra.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            extra.setInterpolator(new android.view.animation.LinearInterpolator());
+        } else if (kind == 2) {
+            g.setPivotY(k.dp(4));
+            extra = android.animation.ObjectAnimator.ofFloat(g, View.ROTATION, 0f, 0f, 0f, 16f, -14f, 10f, -6f, 0f, 0f);
+            extra.setDuration(3200);
+            extra.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        } else if (kind == 3) {
+            extra = android.animation.ObjectAnimator.ofFloat(g, View.TRANSLATION_Y, 0f, -k.dp(5), 0f);
+            extra.setDuration(3400);
+            extra.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            extra.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        }
+        final android.animation.ObjectAnimator extraA = extra;
+        // a light that sweeps across the arch every few seconds
+        View sweep = new View(this);
+        GradientDrawable swd = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0x00FFFFFF, 0x59FFFFFF, 0x00FFFFFF});
+        sweep.setBackground(swd);
+        FrameLayout.LayoutParams swp = new FrameLayout.LayoutParams(k.dp(20), (int) (h * 0.5f), Gravity.BOTTOM);
+        swp.bottomMargin = k.dp(10);
+        sweep.setAlpha(0f);
+        box.addView(sweep, swp);
+        android.animation.ObjectAnimator swA = android.animation.ObjectAnimator.ofFloat(sweep, View.TRANSLATION_X, k.dp(10), k.dp(78));
+        swA.addUpdateListener(a -> sweep.setAlpha((float) Math.sin(Math.PI * a.getAnimatedFraction())));
+        swA.setDuration(1900);
+        swA.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        swA.setStartDelay((long) (phase * 1100));
         for (android.animation.ObjectAnimator o : new android.animation.ObjectAnimator[]{gx, gy}) {
             o.setDuration(1900);
             o.setRepeatMode(android.animation.ValueAnimator.REVERSE);
@@ -537,8 +592,8 @@ public class MainActivity extends Activity {
         sw.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
         sw.setCurrentPlayTime((long) (phase * 1000));
         box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View v) { sw.start(); shA.start(); gx.start(); gy.start(); }
-            @Override public void onViewDetachedFromWindow(View v) { sw.cancel(); shA.cancel(); gx.cancel(); gy.cancel(); }
+            @Override public void onViewAttachedToWindow(View v) { sw.start(); shA.start(); gx.start(); gy.start(); swA.start(); if (extraA != null) extraA.start(); }
+            @Override public void onViewDetachedFromWindow(View v) { sw.cancel(); shA.cancel(); gx.cancel(); gy.cancel(); swA.cancel(); if (extraA != null) extraA.cancel(); }
         });
         return box;
     }
@@ -1466,8 +1521,30 @@ public class MainActivity extends Activity {
             c.setElevation(k.dp(4));
         }
         c.setClickable(true);
+        // cards rise in one after another, and shrink a little under the finger
+        final int idx = (enterCount++) % 8;
+        c.setAlpha(0f);
+        c.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            boolean done;
+            @Override public void onViewAttachedToWindow(View v) {
+                if (done) return;
+                done = true;
+                v.setTranslationY(k.dp(30));
+                v.animate().alpha(1f).translationY(0f).setStartDelay(70L * idx).setDuration(420)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+            }
+            @Override public void onViewDetachedFromWindow(View v) {}
+        });
+        c.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).start();
+            else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) v.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
+            return false;
+        });
         return c;
     }
+
+    private int enterCount;
 
     private View iconCircle(int res, String glyph, int color, int bg, float sizeDp) {
         FrameLayout f = new FrameLayout(this);
@@ -1548,6 +1625,7 @@ public class MainActivity extends Activity {
 
         // the three hanging, swaying cards: morning, evening, prayer times
         root.addView(adhkarRow());
+        root.addView(adhkarRow2());
 
         // top: logo + name, and the small "active" tick
         LinearLayout top = new LinearLayout(this);
