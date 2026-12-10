@@ -10,8 +10,8 @@ android {
         applicationId 'com.ghora.zikrbar'
         minSdk 23
         targetSdk 36
-        versionCode 71
-        versionName '4.14.0'
+        versionCode 72
+        versionName '4.14.1'
     }
 
     // Fixed key so every new build installs as an update over the old one
@@ -40,7 +40,10 @@ android {
             signingConfig signingConfigs.zikr
         }
         release {
-            minifyEnabled false
+            // smaller download: R8 removes unused code and resources
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
             // Play upload key: comes from GitHub Secrets (env), never from the code
             signingConfig signingConfigs.hasProperty('upload') ? signingConfigs.upload : signingConfigs.zikr
         }
