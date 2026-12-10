@@ -62,9 +62,9 @@ public class MainActivity extends Activity {
         if (section == null) setContentView(BottomNav.wrap(this, SupportActivity.withFab(this, build()), BottomNav.HOME));
         else if (section.equals("morepage")) setContentView(BottomNav.wrap(this, AdManager.withBanner(this, build()), BottomNav.MORE));
         else setContentView(AdManager.withBanner(this, build()));
+        if (section != null && !section.equals("morepage")) Intro.once(this, section);
         if (section == null) {
-            showGuideOnce();
-            askNotificationPermission();
+            startFlow();
             AdhkarAlarm.scheduleAll(this);
             PrayerAlarm.schedule(this);
             Tasks.scheduleAll(this);
@@ -503,20 +503,42 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(k.dp(22), k.dp(22), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         rp.topMargin = k.dp(2);
         box.addView(ring, rp);
+        // soft light that slowly breathes across the arch, and a glyph that gently pulses
+        View shine = new View(this);
+        GradientDrawable sh = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x66FFFFFF, 0x00FFFFFF});
+        sh.setCornerRadii(new float[]{big, big, big, big, 0, 0, 0, 0});
+        shine.setBackground(sh);
+        FrameLayout.LayoutParams shp = new FrameLayout.LayoutParams(w - k.dp(6), h / 2, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        shp.bottomMargin = h / 2 - k.dp(1);
+        box.addView(shine, shp);
+        android.animation.ObjectAnimator shA = android.animation.ObjectAnimator.ofFloat(shine, View.ALPHA, 0.25f, 1f);
+        shA.setDuration(2800);
+        shA.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        shA.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        shA.setCurrentPlayTime((long) (phase * 900));
+        android.animation.ObjectAnimator gx = android.animation.ObjectAnimator.ofFloat(g, View.SCALE_X, 1f, 1.14f);
+        android.animation.ObjectAnimator gy = android.animation.ObjectAnimator.ofFloat(g, View.SCALE_Y, 1f, 1.14f);
+        for (android.animation.ObjectAnimator o : new android.animation.ObjectAnimator[]{gx, gy}) {
+            o.setDuration(1900);
+            o.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            o.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            o.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            o.setCurrentPlayTime((long) (phase * 700));
+        }
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(k.dp(108), k.dp(164));
         bp.setMargins(k.dp(4), 0, k.dp(4), 0);
         box.setLayoutParams(bp);
         box.setPivotX(k.dp(54));
         box.setPivotY(k.dp(14));
-        android.animation.ObjectAnimator sw = android.animation.ObjectAnimator.ofFloat(box, View.ROTATION, -4f, 4f);
-        sw.setDuration(2400);
+        android.animation.ObjectAnimator sw = android.animation.ObjectAnimator.ofFloat(box, View.ROTATION, -5f, 5f);
+        sw.setDuration(2700);
         sw.setRepeatMode(android.animation.ValueAnimator.REVERSE);
         sw.setRepeatCount(android.animation.ValueAnimator.INFINITE);
         sw.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
         sw.setCurrentPlayTime((long) (phase * 1000));
         box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View v) { sw.start(); }
-            @Override public void onViewDetachedFromWindow(View v) { sw.cancel(); }
+            @Override public void onViewAttachedToWindow(View v) { sw.start(); shA.start(); gx.start(); gy.start(); }
+            @Override public void onViewDetachedFromWindow(View v) { sw.cancel(); shA.cancel(); gx.cancel(); gy.cancel(); }
         });
         return box;
     }
@@ -1489,6 +1511,44 @@ public class MainActivity extends Activity {
         root.setClipChildren(false);
         root.setClipToPadding(false);
 
+        // very top: power, language, theme, share
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        powerChip = new PowerButton(this);
+        powerChip.setContentDescription(L.t("bar_power"));
+        powerChip.setOnClickListener(v -> {
+            if (Prefs.running(this)) stopBar(); else startBar();
+            refresh();
+        });
+        bar.addView(powerChip, new LinearLayout.LayoutParams(k.dp(46), k.dp(46)));
+        paintPower();
+        TextView lang = k.strong("\u25D0  " + L.NAMES[L.lang] + "  \u25BE", 13.5f, W_INK);
+        lang.setPadding(k.dp(14), k.dp(7), k.dp(14), k.dp(9));
+        lang.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), k.rounded(W_SOFT, 18, W_TRACK), null));
+        lang.setOnClickListener(v -> chooseLanguage());
+        LinearLayout.LayoutParams lgp = new LinearLayout.LayoutParams(-2, -2);
+        lgp.setMarginStart(k.dp(8));
+        bar.addView(lang, lgp);
+        TextView thm = k.strong("\u2726", 16f, W_INK);
+        thm.setPadding(k.dp(14), k.dp(7), k.dp(14), k.dp(9));
+        thm.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), k.rounded(W_SOFT, 18, W_TRACK), null));
+        thm.setOnClickListener(v -> chooseTheme());
+        LinearLayout.LayoutParams thp2 = new LinearLayout.LayoutParams(-2, -2);
+        thp2.setMarginStart(k.dp(8));
+        bar.addView(thm, thp2);
+        bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView shr = k.strong("\u2197", 16f, W_GREEN);
+        shr.setPadding(k.dp(14), k.dp(7), k.dp(14), k.dp(9));
+        shr.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), k.rounded(W_SOFT, 18, W_TRACK), null));
+        shr.setOnClickListener(v -> InfoActivity.share(this));
+        bar.addView(shr);
+        root.addView(bar, k.matchWrap());
+
+        // the three hanging, swaying cards: morning, evening, prayer times
+        root.addView(adhkarRow());
+
         // top: logo + name, and the small "active" tick
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -1508,7 +1568,7 @@ public class MainActivity extends Activity {
             if (!Prefs.running(this)) startBar();
         });
         top.addView(activeChip);
-        root.addView(top, k.matchWrap());
+        root.addView(top, k.topMargin(6));
 
         root.addView(homeNowCard(), k.topMargin(16));
 
@@ -1830,6 +1890,22 @@ public class MainActivity extends Activity {
     private boolean hasNotificationPermission() {
         return Build.VERSION.SDK_INT < 33
                 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** First run: language, then the short tour; later runs just ask for the notification permission. */
+    private void startFlow() {
+        android.content.SharedPreferences sp = getSharedPreferences("zikr", MODE_PRIVATE);
+        boolean chosen = sp.getBoolean("langChosen", false);
+        boolean guided = sp.getBoolean("guided", false);
+        if (!chosen && !guided) {
+            Intro.chooseLanguage(this, this::recreate);
+        } else if (!guided) {
+            sp.edit().putBoolean("guided", true).apply();
+            Intro.tour(this, this::askNotificationPermission);
+        } else {
+            if (!chosen) sp.edit().putBoolean("langChosen", true).apply();
+            askNotificationPermission();
+        }
     }
 
     private void showGuideOnce() {

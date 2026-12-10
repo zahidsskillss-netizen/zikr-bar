@@ -51,6 +51,7 @@ public class AdhkarActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Intro.once(this, "adhkar");
         L.init(this);
         k = new Kit(this);
         Theme.window(this);

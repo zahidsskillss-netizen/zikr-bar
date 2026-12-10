@@ -10,8 +10,8 @@ android {
         applicationId 'com.ghora.zikrbar'
         minSdk 23
         targetSdk 36
-        versionCode 70
-        versionName '4.13.5'
+        versionCode 71
+        versionName '4.14.0'
     }
 
     // Fixed key so every new build installs as an update over the old one

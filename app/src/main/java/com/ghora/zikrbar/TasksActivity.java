@@ -43,6 +43,7 @@ public class TasksActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Intro.once(this, "tasks");
         L.init(this);
         k = new Kit(this);
         Theme.window(this);

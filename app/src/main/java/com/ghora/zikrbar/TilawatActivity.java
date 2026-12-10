@@ -37,6 +37,7 @@ public class TilawatActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Intro.once(this, "tilawat");
         L.init(this);
         k = new Kit(this);
         Theme.window(this);

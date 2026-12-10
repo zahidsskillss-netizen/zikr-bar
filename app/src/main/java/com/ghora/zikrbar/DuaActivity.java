@@ -39,6 +39,7 @@ public class DuaActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Intro.once(this, "duas");
         L.init(this);
         k = new Kit(this);
         Theme.darkWindow(this);

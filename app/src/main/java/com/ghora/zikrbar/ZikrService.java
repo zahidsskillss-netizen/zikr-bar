@@ -32,6 +32,7 @@ import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.Calendar;
@@ -916,9 +917,38 @@ public class ZikrService extends Service {
         });
         try {
             wm.addView(tasbih, lp);
+            swipeHintOnce();
         } catch (RuntimeException e) {
             tasbih = null;
         }
+    }
+
+    /** The first time the floating tasbih appears, tell the user how to change the dhikr. */
+    private void swipeHintOnce() {
+        android.content.SharedPreferences sp = getSharedPreferences("zikr", MODE_PRIVATE);
+        if (sp.getBoolean("swipeHint", false)) return;
+        sp.edit().putBoolean("swipeHint", true).apply();
+        try {
+            final TextView t = new TextView(this);
+            t.setText(L.t("hint_swipe"));
+            t.setTextColor(0xFFFFFFFF);
+            t.setTextSize(15);
+            t.setGravity(android.view.Gravity.CENTER);
+            t.setPadding(dp(18), dp(12), dp(18), dp(14));
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(0xF0123A28);
+            g.setCornerRadius(dp(18));
+            g.setStroke(dp(2), 0xFFF3E3A5);
+            t.setBackground(g);
+            WindowManager.LayoutParams hp = overlayParams(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+            hp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
+            hp.y = screen().y / 4;
+            hp.width = (int) (screen().x * 0.86f);
+            wm.addView(t, hp);
+            handler.postDelayed(() -> {
+                try { wm.removeView(t); } catch (RuntimeException ignored) { }
+            }, 7000);
+        } catch (RuntimeException ignored) { }
     }
 
     private boolean inCloseZone(MotionEvent e) {

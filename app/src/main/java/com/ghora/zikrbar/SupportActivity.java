@@ -317,40 +317,71 @@ public class SupportActivity extends Activity {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
+        // colours follow the chosen theme: light, dark, ring glow
+        int[] pal;
+        switch (Theme.id) {
+            case Theme.EMERALD: pal = new int[]{0xFF5CE0A8, 0xFF067A4B, 0xFF34D399}; break;
+            case Theme.DAWN: pal = new int[]{0xFFFFD166, 0xFFC2540A, 0xFFFFB020}; break;
+            case Theme.FROST: pal = new int[]{0xFF8FD8FF, 0xFF0B6FB5, 0xFF38BDF8}; break;
+            case Theme.TURQUOISE: pal = new int[]{0xFF5EEAD4, 0xFF0F766E, 0xFF2DD4BF}; break;
+            case Theme.CLASSIC: pal = new int[]{0xFF66BB6A, 0xFF1B5E20, 0xFF4CAF50}; break;
+            case Theme.SUNRISE: pal = new int[]{0xFFFF9E80, 0xFFD84315, 0xFFFF7043}; break;
+            default: pal = new int[]{0xFFC4A4FF, 0xFF6D28D9, 0xFFA78BFA};
+        }
         FrameLayout circleBox = new FrameLayout(a);
         final View ring = new View(a);
         GradientDrawable rg = new GradientDrawable();
         rg.setShape(GradientDrawable.OVAL);
-        rg.setStroke(k.dp(2.5f), 0xAAFF5A5F);
+        rg.setStroke(k.dp(3), (pal[2] & 0xFFFFFF) | 0xCC000000);
         ring.setBackground(rg);
-        circleBox.addView(ring, new FrameLayout.LayoutParams(k.dp(60), k.dp(60), Gravity.CENTER));
+        circleBox.addView(ring, new FrameLayout.LayoutParams(k.dp(62), k.dp(62), Gravity.CENTER));
 
-        TextView c = new TextView(a);
-        c.setText("\u2764\uFE0F");
-        c.setTextSize(26);
-        c.setGravity(Gravity.CENTER);
-        c.setIncludeFontPadding(false);
-        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFFFF6B6B, 0xFFB3121E});
+        FrameLayout bubble = new FrameLayout(a);
+        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal[0], pal[1]});
         cg.setShape(GradientDrawable.OVAL);
-        cg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        cg.setGradientCenter(0.35f, 0.3f);
-        cg.setGradientRadius(k.dp(48));
-        cg.setStroke(k.dp(2.5f), 0xFFFFE08A);
-        c.setBackground(cg);
-        c.setElevation(k.dp(10));
-        circleBox.addView(c, new FrameLayout.LayoutParams(k.dp(60), k.dp(60), Gravity.CENTER));
+        cg.setStroke(k.dp(2.5f), 0xFFFFF1B8);
+        bubble.setBackground(cg);
+        bubble.setElevation(k.dp(12));
+        // glossy highlight
+        View gloss = new View(a);
+        GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x88FFFFFF, 0x00FFFFFF});
+        gd.setShape(GradientDrawable.OVAL);
+        gloss.setBackground(gd);
+        FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(k.dp(40), k.dp(24), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        gp.topMargin = k.dp(4);
+        bubble.addView(gloss, gp);
+        final TextView heart = new TextView(a);
+        heart.setText("\u2665\uFE0E");
+        heart.setTextColor(0xFFFFFFFF);
+        heart.setTextSize(30);
+        heart.setGravity(Gravity.CENTER);
+        heart.setIncludeFontPadding(false);
+        heart.setShadowLayer(k.dp(4), 0, k.dp(2), 0x88000000);
+        bubble.addView(heart, new FrameLayout.LayoutParams(-1, -1));
+        circleBox.addView(bubble, new FrameLayout.LayoutParams(k.dp(60), k.dp(60), Gravity.CENTER));
         box.addView(circleBox, new LinearLayout.LayoutParams(k.dp(84), k.dp(84)));
 
-        TextView cap = k.strong(L.t("sp_btn"), 11, WHITE);
+        TextView cap = k.strong(L.t("sp_btn"), 11.5f, WHITE);
         cap.setGravity(Gravity.CENTER);
-        cap.setPadding(k.dp(9), k.dp(3), k.dp(9), k.dp(4));
-        cap.setBackground(k.rounded(0xF0B3121E, 12, 0xCCFFE08A));
+        cap.setPadding(k.dp(11), k.dp(4), k.dp(11), k.dp(5));
+        GradientDrawable capBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{pal[1], pal[0]});
+        capBg.setCornerRadius(k.dp(13));
+        capBg.setStroke(k.dp(1.5f), 0xFFFFF1B8);
+        cap.setBackground(capBg);
+        cap.setShadowLayer(k.dp(2), 0, k.dp(1), 0x99000000);
         cap.setElevation(k.dp(6));
         cap.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
         cl.topMargin = -k.dp(4);
         box.addView(cap, cl);
+        // heartbeat
+        ObjectAnimator hx = ObjectAnimator.ofFloat(heart, "scaleX", 1f, 1.18f, 1f, 1.1f, 1f);
+        ObjectAnimator hy = ObjectAnimator.ofFloat(heart, "scaleY", 1f, 1.18f, 1f, 1.1f, 1f);
+        for (ObjectAnimator o : new ObjectAnimator[]{hx, hy}) {
+            o.setDuration(1500);
+            o.setRepeatCount(ValueAnimator.INFINITE);
+            o.start();
+        }
 
         box.setOnClickListener(v -> open(a));
         box.setClickable(true);

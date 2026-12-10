@@ -221,6 +221,7 @@ public class SalahWordsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Intro.once(this, "words");
         L.init(this);
         k = new Kit(this);
         Theme.darkWindow(this);

@@ -43,6 +43,7 @@ public class PrayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Intro.once(this, "prayer");
         L.init(this);
         k = new Kit(this);
         Theme.darkWindow(this);
