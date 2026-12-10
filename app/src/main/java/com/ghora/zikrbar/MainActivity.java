@@ -452,45 +452,28 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    /** Hanging arch cards: morning, evening, prayer times. */
+    /** The three gold-framed arch cards: morning, evening, prayer times. */
     private View adhkarRow() {
-        LinearLayout row = archRow();
-        row.addView(arch(ArchCard.SUN, L.t("morning"), 0xFFD7A8F0, 0xFF9A5FD0, 0xFFF6CDF3, 0xFFFFFFFF, 0f,
-                v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.MORNING))));
-        row.addView(arch(ArchCard.MOON, L.t("evening"), 0xFF1B1D27, 0xFF07080C, 0xFFE4B650, 0xFFF4C95D, 0.8f,
-                v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.EVENING))));
-        row.addView(arch(ArchCard.MOSQUE, L.t("tile_prayer"), 0xFF25AB74, 0xFF0B5A3F, 0xFFF1D98A, 0xFFFFFFFF, 1.6f,
-                v -> startActivity(new Intent(this, PrayerActivity.class))));
-        return row;
-    }
-
-    /** Second hanging row: tasbih, dhikr reminder, duas. */
-    private View adhkarRow2() {
-        LinearLayout row = archRow();
-        row.addView(arch(ArchCard.BEADS, L.t("tile_tasbih"), 0xFF2DC7C0, 0xFF0B5F8A, 0xFFC9F6F1, 0xFFFFFFFF, 0.4f,
-                v -> startActivity(new Intent(this, TasbihActivity.class))));
-        row.addView(arch(ArchCard.BELL, L.t("c_rem_t"), 0xFFFFB15C, 0xFFE0561F, 0xFFFFE2B0, 0xFFFFFFFF, 1.2f,
-                v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "reminder"))));
-        row.addView(arch(ArchCard.BOOK, L.t("tile_duas"), 0xFFE0527A, 0xFF7A1238, 0xFFFFD1DE, 0xFFFFFFFF, 2.0f,
-                v -> startActivity(new Intent(this, DuaActivity.class))));
-        return row;
-    }
-
-    private LinearLayout archRow() {
         LinearLayout row = k.row();
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         row.setGravity(Gravity.CENTER_HORIZONTAL);
         row.setClipChildren(false);
         row.setClipToPadding(false);
         LinearLayout.LayoutParams lp = k.matchWrap();
-        lp.setMargins(0, k.dp(6), 0, k.dp(2));
+        lp.setMargins(0, k.dp(14), 0, k.dp(4));
         row.setLayoutParams(lp);
+        row.addView(arch(ArchCard.SUN, L.t("morning"), 0xFFFFFFFF, 0f,
+                v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.MORNING))));
+        row.addView(arch(ArchCard.MOON, L.t("evening"), 0xFFF4C95D, 0.8f,
+                v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.EVENING))));
+        row.addView(arch(ArchCard.MOSQUE, L.t("tile_prayer"), 0xFFFFFFFF, 1.6f,
+                v -> startActivity(new Intent(this, PrayerActivity.class))));
         return row;
     }
 
-    private View arch(int icon, String title, int top, int bottom, int rim, int ink, float phase, View.OnClickListener open) {
-        ArchCard a = new ArchCard(this, k, icon, title, top, bottom, rim, ink, phase, open);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(k.dp(104), k.dp(186));
+    private View arch(int icon, String title, int ink, float phase, View.OnClickListener open) {
+        ArchCard a = new ArchCard(this, k, icon, title, ink, phase, open);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(k.dp(106), k.dp(150));
         lp.setMargins(k.dp(3), 0, k.dp(3), 0);
         a.setLayoutParams(lp);
         return a;
@@ -1523,7 +1506,6 @@ public class MainActivity extends Activity {
 
         // the three hanging, swaying cards: morning, evening, prayer times
         root.addView(adhkarRow());
-        root.addView(adhkarRow2());
 
         // top: logo + name, and the small "active" tick
         LinearLayout top = new LinearLayout(this);
@@ -1790,7 +1772,21 @@ public class MainActivity extends Activity {
         root.setPadding(k.dp(16), k.dp(16), k.dp(16), k.dp(30));
         root.setClipChildren(false);
 
-        root.addView(k.title(L.t("nav_more"), 26, INK), k.matchWrap());
+        if (Theme.id == Theme.NOOR) {
+            TextView plate = k.title(L.t("nav_more"), 26, 0xFFFFF0B0);
+            plate.setGravity(Gravity.CENTER);
+            plate.setPadding(k.dp(30), k.dp(8), k.dp(30), k.dp(12));
+            GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1F9A6B, 0xFF0B5A3F});
+            pg.setCornerRadius(k.dp(26));
+            pg.setStroke(k.dp(2.4f), 0xFFE3B53A);
+            plate.setBackground(pg);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+            plp.gravity = Gravity.CENTER_HORIZONTAL;
+            plp.topMargin = k.dp(6);
+            root.addView(plate, plp);
+        } else {
+            root.addView(k.title(L.t("nav_more"), 26, INK), k.matchWrap());
+        }
 
         LinearLayout tools = new LinearLayout(this);
         tools.setOrientation(LinearLayout.HORIZONTAL);

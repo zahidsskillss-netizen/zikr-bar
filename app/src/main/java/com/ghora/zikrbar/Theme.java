@@ -34,7 +34,12 @@ final class Theme {
     private Theme() {}
 
     static int saved(Context c) {
-        return c.getSharedPreferences("zikr", Context.MODE_PRIVATE).getInt("theme", NOOR);
+        android.content.SharedPreferences sp = c.getSharedPreferences("zikr", Context.MODE_PRIVATE);
+        if (!sp.getBoolean("noorMig2", false)) {
+            sp.edit().putInt("theme", NOOR).putBoolean("noorMig2", true).apply();
+            return NOOR;
+        }
+        return sp.getInt("theme", NOOR);
     }
 
     static void save(Context c, int t) {
