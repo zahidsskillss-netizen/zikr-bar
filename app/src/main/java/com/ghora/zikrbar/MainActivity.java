@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (builtThemeId != -1 && builtThemeId != Theme.id) { recreate(); return; }
         if (section == null) autoStartBar();
         if (Prefs.running(this) && !Prefs.sp(this).getBoolean("healthAsked", false)) {
             Prefs.sp(this).edit().putBoolean("healthAsked", true).apply();
@@ -1389,11 +1390,14 @@ public class MainActivity extends Activity {
     private int W_INK = 0xFF16231A, W_MUTED = 0xFF5F7066, W_GREEN = 0xFF0F7A4B, W_SOFT = 0xFFE8F3EC, W_BTN = 0xFF0F7A4B, W_TRACK = 0xFFE3EAE5;
 
     /** The two light themes (colourful and white) keep solid white cards; every other theme gets see-through glass cards. */
+    private int builtThemeId = -1;
+
     private boolean glassCards() {
-        return Theme.glass && Theme.id != Theme.SUNRISE && Theme.id != Theme.FROST;
+        return Theme.glass;
     }
 
     private void wTheme() {
+        builtThemeId = Theme.id;
         if (glassCards()) {
             W_INK = Kit.INK;
             W_MUTED = Kit.MUTED;
