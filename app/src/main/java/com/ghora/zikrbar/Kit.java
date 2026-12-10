@@ -137,7 +137,7 @@ final class Kit {
         m.setTextColor(GOLD);
         m.setGravity(Gravity.CENTER);
         m.setIncludeFontPadding(false);
-        m.setBackground(greenGradient(sizeDp * 0.32f));
+        m.setBackground(new Medallion(dp(sizeDp)));
         m.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
         return m;
     }
@@ -351,5 +351,42 @@ final class Kit {
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /** Scalloped dark-green medallion with a thin gold rim (design badge). */
+    static final class Medallion extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint f = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint r = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        private final int size;
+
+        Medallion(int size) {
+            this.size = size;
+            r.setStyle(android.graphics.Paint.Style.STROKE);
+            r.setColor(GOLD_LINE);
+        }
+
+        @Override public void draw(android.graphics.Canvas c) {
+            android.graphics.Rect b = getBounds();
+            float cx = b.exactCenterX(), cy = b.exactCenterY(), R = Math.min(b.width(), b.height()) / 2f - 1;
+            int n = 12;
+            float base = R * 0.9f, amp = R * 0.1f;
+            path.reset();
+            for (int i = 0; i <= 120; i++) {
+                double a = Math.PI * 2 * i / 120;
+                float rad = base + amp * (float) Math.cos(a * n);
+                float x = cx + rad * (float) Math.cos(a), y = cy + rad * (float) Math.sin(a);
+                if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+            }
+            path.close();
+            f.setShader(new android.graphics.LinearGradient(b.left, b.top, b.right, b.bottom, GREEN2, DARK, android.graphics.Shader.TileMode.CLAMP));
+            c.drawPath(path, f);
+            r.setStrokeWidth(Math.max(1.5f, R * 0.05f));
+            c.drawCircle(cx, cy, R * 0.74f, r);
+        }
+
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 }

@@ -199,11 +199,13 @@ final class Theme {
         private final float rad;
 
         NoorCard(float radiusPx, float strokePx) {
-            super(Orientation.TOP_BOTTOM, new int[]{0xFFFFFDF1, 0xFFF7F0CD});
+            super(Orientation.TOP_BOTTOM, id == NOOR ? new int[]{0xFFFFFDF1, 0xFFF7F0CD}
+                    : dark ? new int[]{0x38FFFFFF, 0x1CFFFFFF} : new int[]{0xF2FFFFFF, 0xCCFFFBEA});
             rad = radiusPx;
             setCornerRadius(radiusPx);
-            setStroke(Math.max(2, Math.round(strokePx * 1.9f)), 0xFFE3B53A);
-            sp.setColor(0x2EC9A227);
+            int line = id == NOOR ? 0xFFE3B53A : Kit.GOLD_LINE;
+            setStroke(Math.max(2, Math.round(strokePx * 1.9f)), line);
+            sp.setColor((line & 0xFFFFFF) | (dark ? 0x26000000 : 0x2E000000));
         }
 
         @Override
@@ -243,11 +245,7 @@ final class Theme {
 
     /** See-through glass card. */
     static GradientDrawable card(float radiusPx, float strokePx) {
-        if (id == NOOR) return new NoorCard(radiusPx, strokePx);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{cardTop, cardBottom});
-        g.setCornerRadius(radiusPx);
-        g.setStroke(Math.max(1, Math.round(id == NOOR ? strokePx * 1.8f : strokePx)), border);
-        return g;
+        return new NoorCard(radiusPx, strokePx);
     }
 
     /** Page background: base colour with three soft colour lights (and, in the Noor theme, a living night-to-dawn scene). */
