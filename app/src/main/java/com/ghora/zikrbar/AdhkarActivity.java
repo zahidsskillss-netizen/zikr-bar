@@ -100,7 +100,8 @@ public class AdhkarActivity extends Activity {
         h.setOrientation(LinearLayout.VERTICAL);
         h.setGravity(Gravity.CENTER_HORIZONTAL);
         h.setPadding(k.dp(18), k.dp(14), k.dp(18), k.dp(24));
-        h.setBackground(k.headerBackground());
+        if (Theme.glass) h.setBackgroundColor(0);
+        else h.setBackground(k.headerBackground());
 
         TextView back = k.strong((L.rtl() ? "→  " : "←  ") + L.t("back"), 14, 0xE6FFFFFF);
         back.setPaddingRelative(k.dp(14), k.dp(6), k.dp(16), k.dp(8));
@@ -110,11 +111,23 @@ public class AdhkarActivity extends Activity {
         bp.gravity = Gravity.START;
         h.addView(back, bp);
 
-        TextView t = k.title(title, 28, WHITE);
+        TextView t = k.title(title, 28, Theme.glass ? 0xFFFFF0B0 : WHITE);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(0, k.dp(12), 0, k.dp(6));
-        h.addView(t);
-        if (arabicLine != null) h.addView(k.arabic(arabicLine, 19, 0xE6F3E3A5));
+        if (Theme.glass) {
+            t.setPadding(k.dp(30), k.dp(8), k.dp(30), k.dp(12));
+            GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Kit.GREEN2, Kit.DARK});
+            pg.setCornerRadius(k.dp(26));
+            pg.setStroke(k.dp(2.4f), Kit.GOLD_LINE);
+            t.setBackground(pg);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+            tl.topMargin = k.dp(10);
+            tl.bottomMargin = k.dp(6);
+            h.addView(t, tl);
+        } else {
+            t.setPadding(0, k.dp(12), 0, k.dp(6));
+            h.addView(t);
+        }
+        if (arabicLine != null) h.addView(k.arabic(arabicLine, 19, Theme.glass ? (Theme.dark ? 0xFFF3E3A5 : Kit.DARK) : 0xE6F3E3A5));
         root.addView(h);
         return h;
     }
