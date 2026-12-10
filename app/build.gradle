@@ -52,7 +52,7 @@ android {
     // One smaller APK per phone type (the face-detection library is big, so this keeps downloads small)
     splits {
         abi {
-            enable true
+            enable !project.hasProperty('noSplits')
             reset()
             include 'arm64-v8a', 'armeabi-v7a'
             universalApk true

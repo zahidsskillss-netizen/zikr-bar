@@ -40,7 +40,7 @@ jobs:
         run: |
           echo "$UPLOAD_KS_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
           export UPLOAD_STORE_FILE="$RUNNER_TEMP/upload.keystore"
-          gradle bundleRelease --no-daemon
+          gradle bundleRelease -PnoSplits --no-daemon
           cp app/build/outputs/bundle/release/app-release.aab ZikrYad.aab
           rm -f "$RUNNER_TEMP/upload.keystore"
 
