@@ -28,7 +28,16 @@ final class BottomNav {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
-        col.addView(bar(a, selected), new LinearLayout.LayoutParams(-1, -2));
+        View bar = bar(a, selected);
+        if (Theme.id == Theme.NOOR) {
+            FrameLayout holder = new FrameLayout(a);
+            int m = Math.round(a.getResources().getDisplayMetrics().density * 8);
+            holder.setPadding(m, 0, m, m);
+            holder.addView(bar, new FrameLayout.LayoutParams(-1, -2));
+            col.addView(holder, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            col.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        }
         return col;
     }
 
@@ -38,8 +47,17 @@ final class BottomNav {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         bar.setPadding(k.dp(6), k.dp(6), k.dp(6), k.dp(6));
-        bar.setBackgroundColor(0xFFFFFFFF);
-        bar.setElevation(k.dp(10));
+        final boolean noor = Theme.id == Theme.NOOR;
+        if (noor) {
+            GradientDrawable nb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFFFFFDF1, 0xFFF7F0CD});
+            nb.setCornerRadius(k.dp(30));
+            nb.setStroke(k.dp(2.2f), 0xFFE3B53A);
+            bar.setBackground(nb);
+            bar.setElevation(k.dp(6));
+        } else {
+            bar.setBackgroundColor(0xFFFFFFFF);
+            bar.setElevation(k.dp(10));
+        }
         for (int i = 0; i < 4; i++) {
             final int tab = i;
             boolean on = i == selected;
@@ -52,9 +70,14 @@ final class BottomNav {
             FrameLayout pill = new FrameLayout(a);
             ImageView ic = new ImageView(a);
             ic.setImageResource(ICONS[i]);
-            ic.setColorFilter(on ? 0xFFFFFFFF : IDLE);
+            ic.setColorFilter(on ? 0xFFFFFFFF : (noor ? 0xFF4F6F5E : IDLE));
             pill.addView(ic, new FrameLayout.LayoutParams(k.dp(22), k.dp(22), Gravity.CENTER));
-            if (on) {
+            if (on && noor) {
+                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1F9A6B, 0xFF0B5A3F});
+                g.setCornerRadius(k.dp(18));
+                g.setStroke(k.dp(2f), 0xFFF1D98A);
+                pill.setBackground(g);
+            } else if (on) {
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(ACTIVE);
                 g.setCornerRadius(k.dp(16));
@@ -62,7 +85,7 @@ final class BottomNav {
             }
             t.addView(pill, new LinearLayout.LayoutParams(k.dp(54), k.dp(30)));
 
-            TextView label = k.strong(L.t(KEYS[i]), 11.5f, on ? ACTIVE : IDLE);
+            TextView label = k.strong(L.t(KEYS[i]), 11.5f, on ? ACTIVE : (noor ? 0xFF4F6F5E : IDLE));
             label.setGravity(Gravity.CENTER);
             label.setPadding(0, k.dp(3), 0, 0);
             t.addView(label);

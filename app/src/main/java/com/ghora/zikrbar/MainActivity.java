@@ -452,27 +452,31 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    /** Three quick tiles: morning adhkar, evening adhkar, and the page with all adhkar categories. */
+    /** Hanging arch cards: morning, evening, prayer times. */
     private View adhkarRow() {
-        LinearLayout row = k.row();
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        row.setGravity(Gravity.CENTER_HORIZONTAL);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        LinearLayout.LayoutParams lp = k.matchWrap();
-        lp.setMargins(0, k.dp(16), 0, k.dp(2));
-        row.setLayoutParams(lp);
-        row.addView(hangCard(L.t("morning"), "\u2600", 0xFFD4A8F0, 0xFF9A63C9, 0xFFF8CFE2, 0xFFFFFFFF, 0f,
+        LinearLayout row = archRow();
+        row.addView(arch(ArchCard.SUN, L.t("morning"), 0xFFD7A8F0, 0xFF9A5FD0, 0xFFF6CDF3, 0xFFFFFFFF, 0f,
                 v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.MORNING))));
-        row.addView(hangCard(L.t("evening"), "\u263E", 0xFF171923, 0xFF07080C, 0xFFE0B345, 0xFFF0C85A, 1.1f,
+        row.addView(arch(ArchCard.MOON, L.t("evening"), 0xFF1B1D27, 0xFF07080C, 0xFFE4B650, 0xFFF4C95D, 0.8f,
                 v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.EVENING))));
-        row.addView(hangCard(L.t("tile_prayer"), "\uD83D\uDD4C", 0xFF23AA6E, 0xFF085C3A, 0xFFFFE9A3, 0xFFFFE9A3, 1.7f,
+        row.addView(arch(ArchCard.MOSQUE, L.t("tile_prayer"), 0xFF25AB74, 0xFF0B5A3F, 0xFFF1D98A, 0xFFFFFFFF, 1.6f,
                 v -> startActivity(new Intent(this, PrayerActivity.class))));
         return row;
     }
 
     /** Second hanging row: tasbih, dhikr reminder, duas. */
     private View adhkarRow2() {
+        LinearLayout row = archRow();
+        row.addView(arch(ArchCard.BEADS, L.t("tile_tasbih"), 0xFF2DC7C0, 0xFF0B5F8A, 0xFFC9F6F1, 0xFFFFFFFF, 0.4f,
+                v -> startActivity(new Intent(this, TasbihActivity.class))));
+        row.addView(arch(ArchCard.BELL, L.t("c_rem_t"), 0xFFFFB15C, 0xFFE0561F, 0xFFFFE2B0, 0xFFFFFFFF, 1.2f,
+                v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "reminder"))));
+        row.addView(arch(ArchCard.BOOK, L.t("tile_duas"), 0xFFE0527A, 0xFF7A1238, 0xFFFFD1DE, 0xFFFFFFFF, 2.0f,
+                v -> startActivity(new Intent(this, DuaActivity.class))));
+        return row;
+    }
+
+    private LinearLayout archRow() {
         LinearLayout row = k.row();
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         row.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -481,121 +485,15 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = k.matchWrap();
         lp.setMargins(0, k.dp(6), 0, k.dp(2));
         row.setLayoutParams(lp);
-        row.addView(hangCard(L.t("tile_tasbih"), "\uD83D\uDCFF", 0xFF35CDC4, 0xFF0C6290, 0xFFD3F7F2, 0xFFFFFFFF, 0.5f, 1,
-                v -> startActivity(new Intent(this, TasbihActivity.class))));
-        row.addView(hangCard(L.t("c_rem_t"), "\uD83D\uDD14", 0xFFFFB45F, 0xFFE0561F, 0xFFFFE4B5, 0xFFFFFFFF, 1.3f, 2,
-                v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "reminder"))));
-        row.addView(hangCard(L.t("tile_duas"), "\uD83E\uDD32", 0xFFE5557F, 0xFF7C1339, 0xFFFFD3E0, 0xFFFFFFFF, 2.0f, 3,
-                v -> startActivity(new Intent(this, DuaActivity.class))));
         return row;
     }
 
-    private View hangCard(String title, String glyph, int top, int bottom, int edge, int ink, float phase, View.OnClickListener open) {
-        return hangCard(title, glyph, top, bottom, edge, ink, phase, 0, open);
-    }
-
-    /** A hanging, gently swinging arch card (like a tag on a key ring) that opens a section. kind: 0 pulse, 1 slow spin, 2 bell ring, 3 float. */
-    private View hangCard(String title, String glyph, int top, int bottom, int edge, int ink, float phase, int kind, View.OnClickListener open) {
-        FrameLayout box = new FrameLayout(this);
-        box.setClipChildren(false);
-        box.setClipToPadding(false);
-        int w = k.dp(100), h = k.dp(138);
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER);
-        card.setPadding(k.dp(8), k.dp(24), k.dp(8), k.dp(10));
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
-        float big = k.dp(50), sm = k.dp(12);
-        bg.setCornerRadii(new float[]{big, big, big, big, sm, sm, sm, sm});
-        bg.setStroke(k.dp(2), edge);
-        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), bg, null));
-        card.setElevation(k.dp(8));
-        TextView g = k.strong(glyph, 26, ink);
-        g.setGravity(Gravity.CENTER);
-        card.addView(g);
-        TextView t = k.strong(title, 11.5f, ink);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(0, k.dp(6), 0, 0);
-        card.addView(t);
-        card.setOnClickListener(open);
-        box.addView(card, new FrameLayout.LayoutParams(w, h, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM));
-        View ring = new View(this);
-        GradientDrawable rg = new GradientDrawable();
-        rg.setShape(GradientDrawable.OVAL);
-        rg.setStroke(k.dp(3), 0xFFC9CED6);
-        ring.setBackground(rg);
-        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(k.dp(22), k.dp(22), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        rp.topMargin = k.dp(2);
-        box.addView(ring, rp);
-        // soft light that slowly breathes across the arch, and a glyph that gently pulses
-        View shine = new View(this);
-        GradientDrawable sh = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x66FFFFFF, 0x00FFFFFF});
-        sh.setCornerRadii(new float[]{big, big, big, big, 0, 0, 0, 0});
-        shine.setBackground(sh);
-        FrameLayout.LayoutParams shp = new FrameLayout.LayoutParams(w - k.dp(6), h / 2, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-        shp.bottomMargin = h / 2 - k.dp(1);
-        box.addView(shine, shp);
-        android.animation.ObjectAnimator shA = android.animation.ObjectAnimator.ofFloat(shine, View.ALPHA, 0.25f, 1f);
-        shA.setDuration(2800);
-        shA.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-        shA.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-        shA.setCurrentPlayTime((long) (phase * 900));
-        android.animation.ObjectAnimator gx = android.animation.ObjectAnimator.ofFloat(g, View.SCALE_X, 1f, 1.14f);
-        android.animation.ObjectAnimator gy = android.animation.ObjectAnimator.ofFloat(g, View.SCALE_Y, 1f, 1.14f);
-        android.animation.ObjectAnimator extra = null;
-        if (kind == 1) {
-            extra = android.animation.ObjectAnimator.ofFloat(g, View.ROTATION, 0f, 360f);
-            extra.setDuration(9000);
-            extra.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-            extra.setInterpolator(new android.view.animation.LinearInterpolator());
-        } else if (kind == 2) {
-            g.setPivotY(k.dp(4));
-            extra = android.animation.ObjectAnimator.ofFloat(g, View.ROTATION, 0f, 0f, 0f, 16f, -14f, 10f, -6f, 0f, 0f);
-            extra.setDuration(3200);
-            extra.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-        } else if (kind == 3) {
-            extra = android.animation.ObjectAnimator.ofFloat(g, View.TRANSLATION_Y, 0f, -k.dp(5), 0f);
-            extra.setDuration(3400);
-            extra.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-            extra.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        }
-        final android.animation.ObjectAnimator extraA = extra;
-        // a light that sweeps across the arch every few seconds
-        View sweep = new View(this);
-        GradientDrawable swd = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0x00FFFFFF, 0x59FFFFFF, 0x00FFFFFF});
-        sweep.setBackground(swd);
-        FrameLayout.LayoutParams swp = new FrameLayout.LayoutParams(k.dp(20), (int) (h * 0.5f), Gravity.BOTTOM);
-        swp.bottomMargin = k.dp(10);
-        sweep.setAlpha(0f);
-        box.addView(sweep, swp);
-        android.animation.ObjectAnimator swA = android.animation.ObjectAnimator.ofFloat(sweep, View.TRANSLATION_X, k.dp(10), k.dp(78));
-        swA.addUpdateListener(a -> sweep.setAlpha((float) Math.sin(Math.PI * a.getAnimatedFraction())));
-        swA.setDuration(1900);
-        swA.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-        swA.setStartDelay((long) (phase * 1100));
-        for (android.animation.ObjectAnimator o : new android.animation.ObjectAnimator[]{gx, gy}) {
-            o.setDuration(1900);
-            o.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-            o.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-            o.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-            o.setCurrentPlayTime((long) (phase * 700));
-        }
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(k.dp(108), k.dp(164));
-        bp.setMargins(k.dp(4), 0, k.dp(4), 0);
-        box.setLayoutParams(bp);
-        box.setPivotX(k.dp(54));
-        box.setPivotY(k.dp(14));
-        android.animation.ObjectAnimator sw = android.animation.ObjectAnimator.ofFloat(box, View.ROTATION, -5f, 5f);
-        sw.setDuration(2700);
-        sw.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-        sw.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-        sw.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        sw.setCurrentPlayTime((long) (phase * 1000));
-        box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View v) { sw.start(); shA.start(); gx.start(); gy.start(); swA.start(); if (extraA != null) extraA.start(); }
-            @Override public void onViewDetachedFromWindow(View v) { sw.cancel(); shA.cancel(); gx.cancel(); gy.cancel(); swA.cancel(); if (extraA != null) extraA.cancel(); }
-        });
-        return box;
+    private View arch(int icon, String title, int top, int bottom, int rim, int ink, float phase, View.OnClickListener open) {
+        ArchCard a = new ArchCard(this, k, icon, title, top, bottom, rim, ink, phase, open);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(k.dp(104), k.dp(186));
+        lp.setMargins(k.dp(3), 0, k.dp(3), 0);
+        a.setLayoutParams(lp);
+        return a;
     }
 
     /** Second row of tiles: the tasbih page, duas and prayer times. */

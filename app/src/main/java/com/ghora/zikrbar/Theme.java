@@ -163,7 +163,7 @@ final class Theme {
 
     /** Sets the page background (colour lights) and the system bar colours. */
     static void window(Activity a) {
-        a.getWindow().setBackgroundDrawable(new Lights());
+        a.getWindow().setBackgroundDrawable(new Lights(a.getResources()));
         int bar = glass ? (dark ? base : Kit.DARK) : Kit.GREEN2;
         a.getWindow().setStatusBarColor(bar);
         a.getWindow().setNavigationBarColor(base);
@@ -187,8 +187,58 @@ final class Theme {
         v.setElevation(glass ? 0 : px);
     }
 
+    /** Cream card with a gold border and a faint skyline at the bottom (Noor theme). */
+    static final class NoorCard extends GradientDrawable {
+        private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path sky = new Path(), clip = new Path();
+        private final float rad;
+
+        NoorCard(float radiusPx, float strokePx) {
+            super(Orientation.TOP_BOTTOM, new int[]{0xFFFFFDF1, 0xFFF7F0CD});
+            rad = radiusPx;
+            setCornerRadius(radiusPx);
+            setStroke(Math.max(2, Math.round(strokePx * 1.9f)), 0xFFE3B53A);
+            sp.setColor(0x2EC9A227);
+        }
+
+        @Override
+        public void draw(Canvas c) {
+            super.draw(c);
+            Rect b = getBounds();
+            if (b.width() < 60 || b.height() < 60) return;
+            float w = b.width(), u = w / 100f, y0 = b.bottom - 3, x0 = b.left;
+            clip.reset();
+            clip.addRoundRect(new android.graphics.RectF(b), rad, rad, Path.Direction.CW);
+            c.save();
+            c.clipPath(clip);
+            sky.reset();
+            sky.moveTo(x0, y0);
+            sky.lineTo(x0, y0 - 5 * u);
+            sky.lineTo(x0 + 12 * u, y0 - 5 * u);
+            sky.lineTo(x0 + 12 * u, y0 - 16 * u);
+            sky.lineTo(x0 + 14 * u, y0 - 20 * u);
+            sky.lineTo(x0 + 16 * u, y0 - 16 * u);
+            sky.lineTo(x0 + 16 * u, y0 - 5 * u);
+            sky.lineTo(x0 + 24 * u, y0 - 5 * u);
+            sky.cubicTo(x0 + 24 * u, y0 - 14 * u, x0 + 42 * u, y0 - 14 * u, x0 + 42 * u, y0 - 5 * u);
+            sky.lineTo(x0 + 58 * u, y0 - 5 * u);
+            sky.cubicTo(x0 + 58 * u, y0 - 17 * u, x0 + 78 * u, y0 - 17 * u, x0 + 78 * u, y0 - 5 * u);
+            sky.lineTo(x0 + 84 * u, y0 - 5 * u);
+            sky.lineTo(x0 + 84 * u, y0 - 18 * u);
+            sky.lineTo(x0 + 86 * u, y0 - 22 * u);
+            sky.lineTo(x0 + 88 * u, y0 - 18 * u);
+            sky.lineTo(x0 + 88 * u, y0 - 5 * u);
+            sky.lineTo(x0 + w, y0 - 5 * u);
+            sky.lineTo(x0 + w, y0);
+            sky.close();
+            c.drawPath(sky, sp);
+            c.restore();
+        }
+    }
+
     /** See-through glass card. */
     static GradientDrawable card(float radiusPx, float strokePx) {
+        if (id == NOOR) return new NoorCard(radiusPx, strokePx);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{cardTop, cardBottom});
         g.setCornerRadius(radiusPx);
         g.setStroke(Math.max(1, Math.round(id == NOOR ? strokePx * 1.8f : strokePx)), border);
@@ -208,7 +258,10 @@ final class Theme {
         };
         private final float[] fx = new float[22], fy = new float[22], fs = new float[22], fp = new float[22];
 
-        Lights() {
+        private final android.content.res.Resources res;
+
+        Lights(android.content.res.Resources r0) {
+            res = r0;
             java.util.Random r = new java.util.Random(7);
             for (int i = 0; i < fx.length; i++) {
                 fx[i] = r.nextFloat();
@@ -222,81 +275,27 @@ final class Theme {
         public boolean setVisible(boolean visible, boolean restart) {
             boolean r = super.setVisible(visible, restart);
             h.removeCallbacks(tick);
-            if (visible && id == NOOR) h.postDelayed(tick, 50);
             return r;
         }
 
+        private android.graphics.Bitmap header;
+
         private void noor(Canvas c, Rect b) {
             float w = b.width(), hh = b.height();
-            float t = (System.nanoTime() / 1_000_000L % 600000L) / 1000f;
             p.setShader(new android.graphics.LinearGradient(0, 0, 0, hh,
-                    new int[]{0xFF1E9577, 0xFF4DB894, 0xFF9FDDC2, 0xFFE3F3D5}, new float[]{0f, 0.28f, 0.6f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{0xFF1B8C70, 0xFF55BB9F, 0xFF8EDBC3, 0xFFB7E7D2, 0xFFCDEBD6}, new float[]{0f, 0.2f, 0.45f, 0.8f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, hh, p);
             p.setShader(null);
-            // glow behind the skyline, slowly breathing
-            float br = 0.5f + 0.5f * (float) Math.sin(t * 0.9);
-            spot(c, w * 0.5f, hh * 0.20f, w * 0.9f, ((int) (60 + 40 * br) << 24) | 0xFFF2B0);
-            // crescent moon
-            float mx = w * 0.84f, my = hh * 0.075f, mr = w * 0.07f;
-            spot(c, mx, my, mr * 3.2f, ((int) (70 + 40 * br) << 24) | 0xFFF4C8);
-            p.setColor(0xFFFFEFB0);
-            c.drawCircle(mx, my, mr, p);
-            p.setColor(0xFF1E9577);
-            c.drawCircle(mx + mr * 0.45f, my - mr * 0.12f, mr * 0.92f, p);
-            // twinkling stars in the upper sky
-            for (int i = 0; i < 12; i++) {
-                float a = 0.5f + 0.5f * (float) Math.sin(t * 1.8f + fp[i]);
-                p.setColor(((int) (60 + 190 * a) << 24) | 0xFFF6D6);
-                c.drawCircle(fx[i] * w, fy[i] * hh * 0.16f, 0.8f + fs[i] * a, p);
+            if (header == null) {
+                try {
+                    header = android.graphics.BitmapFactory.decodeResource(res, R.drawable.noor_header);
+                } catch (RuntimeException e) {
+                    header = null;
+                }
             }
-            // skyline of domes and minarets with warm windows
-            p.setColor(0x66086B52);
-            float base0 = hh * 0.235f, u = w / 100f;
-            Path sk = new Path();
-            sk.moveTo(0, base0);
-            sk.lineTo(0, base0 - 3 * u);
-            sk.lineTo(10 * u, base0 - 3 * u);
-            sk.cubicTo(10 * u, base0 - 13 * u, 30 * u, base0 - 13 * u, 30 * u, base0 - 3 * u);
-            sk.lineTo(36 * u, base0 - 3 * u);
-            sk.lineTo(36 * u, base0 - 20 * u);
-            sk.lineTo(38.5f * u, base0 - 25 * u);
-            sk.lineTo(41 * u, base0 - 20 * u);
-            sk.lineTo(41 * u, base0 - 3 * u);
-            sk.lineTo(44 * u, base0 - 3 * u);
-            sk.cubicTo(44 * u, base0 - 22 * u, 66 * u, base0 - 22 * u, 66 * u, base0 - 3 * u);
-            sk.lineTo(70 * u, base0 - 3 * u);
-            sk.lineTo(70 * u, base0 - 18 * u);
-            sk.lineTo(72.5f * u, base0 - 23 * u);
-            sk.lineTo(75 * u, base0 - 18 * u);
-            sk.lineTo(75 * u, base0 - 3 * u);
-            sk.lineTo(82 * u, base0 - 3 * u);
-            sk.cubicTo(82 * u, base0 - 10 * u, 96 * u, base0 - 10 * u, 96 * u, base0 - 3 * u);
-            sk.lineTo(w, base0 - 3 * u);
-            sk.lineTo(w, base0);
-            sk.close();
-            c.drawPath(sk, p);
-            for (int i = 0; i < 6; i++) {
-                float a = 0.55f + 0.45f * (float) Math.sin(t * 2.1f + i * 1.7f);
-                float wx = (20 + i * 11 + (i > 2 ? 4 : 0)) * u;
-                spot(c, wx, base0 - 5.5f * u, 2.2f * u, ((int) (200 * a) << 24) | 0xFFD878);
-            }
-            // light rays
-            p.setShader(null);
-            float ray = 0.5f + 0.5f * (float) Math.sin(t * 0.6);
-            p.setColor(((int) (22 + 18 * ray) << 24) | 0xFFFFFF);
-            Path r = new Path();
-            r.moveTo(w * 0.5f - 6 * u, 0);
-            r.lineTo(w * 0.5f + 6 * u, 0);
-            r.lineTo(w * 0.95f, hh * 0.6f);
-            r.lineTo(w * 0.55f, hh * 0.6f);
-            r.close();
-            c.drawPath(r, p);
-            // rising golden fireflies
-            for (int i = 0; i < fx.length; i++) {
-                float y = ((fy[i] - t * 0.012f * fs[i]) % 1f + 1f) % 1f;
-                float x = fx[i] + 0.02f * (float) Math.sin(t * 0.7 + fp[i]);
-                float a = 0.5f + 0.5f * (float) Math.sin(t * 2.2f + fp[i]);
-                spot(c, x * w, y * hh, 3.5f * fs[i] * u * 0.5f + 2, ((int) (150 * a) << 24) | 0xFFE6A0);
+            if (header != null) {
+                float s = w / header.getWidth();
+                c.drawBitmap(header, null, new android.graphics.RectF(0, 0, w, header.getHeight() * s), p);
             }
         }
 

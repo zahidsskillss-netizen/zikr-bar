@@ -722,10 +722,10 @@ public class TasbihActivity extends Activity {
             Bitmap rb = ringBmp();
             if (rb != null) {
                 float rw = rr * 1.5f, rh = rw * rb.getHeight() / rb.getWidth();
-                float oy = ncy - rh * 0.5f + (float) Math.sin(idle * 6.2832f) * k.dp(3) + plus * k.dp(5);
+                float oy = ncy - rh * 0.5f + plus * k.dp(5);
                 float ox = cx - rw * 0.5f;
                 c.save();
-                c.rotate((float) Math.sin(idle * 6.2832f + 1f) * 2.5f, cx, ncy);
+                
                 c.drawBitmap(rb, null, new RectF(ox, oy, ox + rw, oy + rh), null);
                 float sc = rw / rb.getWidth();
                 String num = L.num(count);
