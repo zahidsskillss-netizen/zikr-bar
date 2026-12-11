@@ -103,7 +103,7 @@ public class SalatTasbihActivity extends Activity {
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
         bp.gravity = Gravity.START;
         h.addView(back, bp);
-        TextView t = k.title(tr("د تسبیح مونښ", "نماز تسبیح", "Salat al-Tasbih"), 26, 0xFFFFF0B0);
+        TextView t = k.title(tr("د تسبیح مونځ", "نماز تسبیح", "Salat al-Tasbih"), 26, 0xFFFFF0B0);
         t.setGravity(Gravity.CENTER);
         t.setPadding(k.dp(30), k.dp(8), k.dp(30), k.dp(12));
         GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Kit.GREEN2, Kit.DARK});
@@ -118,45 +118,61 @@ public class SalatTasbihActivity extends Activity {
 
     private void zikrCard() {
         LinearLayout c = card();
-        c.addView(head(tr("ذکر چې په دې مونښ کې وایي", "ذکری که در این نماز گفته می‌شود", "The dhikr said in this prayer")));
-        TextView z = k.arabic("سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ،\nوَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ", 24, Theme.dark && Theme.glass ? 0xFFFFF0B0 : Kit.DARK);
+        c.addView(head(tr("ذکر چې په دې مونځ کې وایې", "ذکری که در این نماز گفته می‌شود", "The dhikr said in this prayer")));
+        TextView z = k.arabic("سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ،\nوَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ", 24, Theme.dark && Theme.glass ? 0xFFFFF0B0 : Kit.DARK);
         z.setGravity(Gravity.CENTER);
         z.setLineSpacing(k.dp(6), 1f);
         c.addView(z);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         row.setPadding(0, k.dp(10), 0, 0);
-        String[] bs = {tr("۷۵ خله په هر رکعت", "۷۵ بار در هر رکعت", "75 per rak'a"),
+        String[] bs = {tr("۷۵ ځله په رکعت", "۷۵ بار در رکعت", "75 per rak'a"),
                 tr("۳۰۰ ټول", "۳۰۰ مجموع", "300 total"),
                 tr("۴ رکعته", "۴ رکعت", "4 rak'as")};
-        for (String s : bs) {
-            TextView p = pill(s);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.setMargins(k.dp(4), 0, k.dp(4), 0);
+        float[] w = {1.45f, 1f, 1f};
+        for (int i = 0; i < 3; i++) {
+            TextView p = pill(bs[i]);
+            p.setTextSize(11.5f);
+            p.setMaxLines(1);
+            p.setGravity(Gravity.CENTER);
+            p.setPadding(k.dp(6), k.dp(4), k.dp(6), k.dp(6));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, w[i]);
+            lp.setMargins(k.dp(3), 0, k.dp(3), 0);
             row.addView(p, lp);
         }
-        c.addView(row);
+        c.addView(row, k.matchWrap());
     }
 
     private void virtueCard() {
         LinearLayout c = card();
         c.addView(head(tr("فضیلت", "فضیلت", "Virtue")));
         final String full = tr(
-                "• د دې مونښ په کولو د انسان مخکنی، وروستنی، نوي، زاړه، کوچني، لوی، ښکاره او پټ ټول گناهونه بخښل کیږي.\n• نبی کریم ﷺ دا مونښ خپل کاکا عباس رضي الله عنه ته ونیولی، او ویې ویل: چې که وکولای شی هره ورښ یې وکړه، که نه هره اوونی، که نه هر کال، که نه په ژوند کې یو وار.\n• د غم، تکلیف او سختی پر وخت ډیر ګټور دی. ابو عثمان راهدي رحمه الله وایي چې ما د دې په ړنګ بل عمل نه دی لیدلی.\n• د شپې د تهجد پر مهال یا د ورکې هر وخت، له مکروهو وختونو پرته.",
-                "• با انجام این نماز همه گناهان — پیشین و پسین، کهنه و نو، کوچک و بزرگ، آشکارا و پنهان — آمرزیده می‌شود.\n• پیامبر اکرم ﷺ این نماز را به عمویش عباس رضی الله عنه آموخت و فرمود: اگر توانستی هر روز، وگرنه هر هفته، وگرنه هر سال، وگرنه یک‌بار در عمر.\n• در غم و سختی بسیار سودمند است. ابوعثمان راهدی رحمه الله گفته عملی مانند آن ندیده‌ام.\n• در شب هنگام تهجد یا هر وقت روز، غیر از اوقات مکروه.",
-                "• All sins are forgiven for the one who prays it: earlier and later, old and new, small and great, hidden and open.\n• The Prophet ﷺ taught it to his uncle Abbas (may Allah be pleased with him): pray it daily if you can; if not, weekly; if not, yearly; if not, once in a lifetime.\n• It is very beneficial in times of grief and hardship. Abu Uthman al-Zahid (may Allah have mercy on him) said he saw no deed as beneficial.\n• Best at night (tahajjud) or any time of day except disliked times.");
+                "• د دې مونځ په کولو د انسان مخکېني، وروستني، نوي، زاړه، کوچني، لوی، ښکاره او پټ ټول ګناهونه بخښل کېږي.\n"
+                + "• نبي کریم ﷺ دا مونځ خپل کاکا عباس رضي الله عنه ته ښودلی و، او ورته ویې ویل: که وکولای شې هره ورځ یې وکړه، که نه هره اوونۍ، که نه هر کال، او که نه په ټول ژوند کې یو ځل.\n"
+                + "• د غم، تکلیف او سختۍ پر مهال دا مونځ ډېر ګټور دی. ابو عثمان راهدي رحمه الله ویلي چې ما د دې په څېر بل ګټور عمل نه دی لیدلی.\n"
+                + "• دا مونځ د شپې د تهجد پر مهال، یا د ورځې په هر وخت کې، له مکروهو وختونو پرته، کېدای شي.",
+                "• با خواندن این نماز همهٔ گناهان انسان — پیشین و پسین، کهنه و نو، کوچک و بزرگ، آشکار و پنهان — آمرزیده می‌شود.\n"
+                + "• پیامبر اکرم ﷺ این نماز را به عموی خود عباس رضی الله عنه آموخت و فرمود: اگر توانستی هر روز آن را بخوان، وگرنه هر هفته، وگرنه هر سال، وگرنه یک بار در عمر.\n"
+                + "• در هنگام غم و سختی بسیار سودمند است. ابوعثمان راهدی رحمه الله گفته است عملی مانند آن ندیده است.\n"
+                + "• در شب هنگام تهجد، یا هر وقت روز، به‌جز اوقات مکروه، خوانده می‌شود.",
+                "• All sins are forgiven for the one who prays it: earlier and later, old and new, small and great, hidden and open.\n"
+                + "• The Prophet ﷺ taught it to his uncle Abbas (may Allah be pleased with him) and said: pray it daily if you can; if not, weekly; if not, yearly; if not, once in a lifetime.\n"
+                + "• It is very beneficial in times of grief and hardship. Abu Uthman al-Zahid (may Allah have mercy on him) said he had seen no deed as beneficial.\n"
+                + "• It may be prayed at night (tahajjud) or at any time of the day except the disliked times.");
         final TextView t = body(full);
         t.setMaxLines(3);
         t.setEllipsize(TextUtils.TruncateAt.END);
         c.addView(t);
-        final TextView more = pill(tr("نور وګوره ▾", "بیشتر ▾", "Read more ▾"));
+        final String moreT = tr("نور وګوره ▾", "بیشتر ▾", "Read more ▾");
+        final String lessT = tr("لنډ کړه ▴", "کمتر ▴", "Show less ▴");
+        final TextView more = pill(moreT);
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-2, -2);
         ml.topMargin = k.dp(8);
         more.setOnClickListener(v -> {
             boolean open = t.getMaxLines() > 3;
             t.setMaxLines(open ? 3 : 100);
             t.setEllipsize(open ? TextUtils.TruncateAt.END : null);
-            more.setText(open ? tr("نور وګوره ▾", "بیشتر ▾", "Read more ▾") : tr("لنځ کړه ▴", "کمتر ▴", "Show less ▴"));
+            more.setText(open ? moreT : lessT);
         });
         c.addView(more, ml);
     }
@@ -167,21 +183,21 @@ public class SalatTasbihActivity extends Activity {
         int[] figs = {R.drawable.sal_qiyam, R.drawable.sal_qira, R.drawable.sal_ruku, R.drawable.sal_qawma, R.drawable.sal_sajda1, R.drawable.sal_jalsa, R.drawable.sal_sajda1};
         int[] cnt = {15, 10, 10, 10, 10, 10, 10};
         String[] ti = {
-                tr("قیام: تکبیر، ثنا", "قیام: تکبیر، ثنا", "Standing: takbir, thana"),
+                tr("قیام: تکبیر او ثنا", "قیام: تکبیر و ثنا", "Standing: takbir and thana"),
                 tr("فاتحه او سورت", "فاتحه و سوره", "Fatiha and a surah"),
                 tr("رکوع", "رکوع", "Ruku"),
-                tr("قومه (له رکوع پاښیدل)", "قومه (برخاستن از رکوع)", "Qawma (rising from ruku)"),
-                tr("لومړۍ سجده", "سجده اول", "First sujood"),
-                tr("د دوو سجدو ترمنښ ناسته", "نشستن بین دو سجده", "Sitting between the sujood"),
-                tr("دویمه سجده", "سجده دوم", "Second sujood")};
+                tr("قومه (له رکوع نه پاڅېدل)", "قومه (برخاستن از رکوع)", "Qawma (rising from ruku)"),
+                tr("لومړۍ سجده", "سجدهٔ اول", "First sujood"),
+                tr("د دوو سجدو ترمنځ ناسته", "نشستن میان دو سجده", "Sitting between the sujood"),
+                tr("دویمه سجده", "سجدهٔ دوم", "Second sujood")};
         String[] sa = {
-                tr("«الله أكبر» او «سبحانك اللهم…» وروسته:", "«الله أکبر» و «سبحانک اللهم…» سپس:", "\"Allahu akbar\" and \"Subhanaka Allahumma…\" then:"),
-                tr("اعوذ، بسم الله، الحمد او یو سورت وروسته:", "اعوذ، بسم الله، الحمد و یک سوره سپس:", "A'udhu, Bismillah, Al-Fatiha and a surah, then:"),
-                tr("«سبحان ربي العظيم» ۳ خله (یا طاق خله)، بیا:", "«سبحان ربی العظیم» ۳ بار، سپس:", "\"Subhana rabbiyal-azim\" 3 times, then:"),
-                tr("«سمع الله لمن حمده، ربنا لك الحمد» بیا:", "«سمع الله لمن حمده، ربنا لك الحمد» سپس:", "\"Sami'a Allahu liman hamidah, Rabbana lakal-hamd\" then:"),
-                tr("«سبحان ربي الأعلى» ۳ خله، بیا:", "«سبحان ربی الأعلى» ۳ بار، سپس:", "\"Subhana rabbiyal-a'la\" 3 times, then:"),
+                tr("«الله اکبر» او «سبحانک اللهم…» وروسته:", "«الله اکبر» و «سبحانک اللهم…» سپس:", "\"Allahu akbar\" and \"Subhanaka Allahumma…\", then:"),
+                tr("اعوذ، بسم الله، الحمد او یو سورت وروسته:", "اعوذ، بسم الله، الحمد و یک سوره، سپس:", "A'udhu, Bismillah, Al-Fatiha and a surah, then:"),
+                tr("«سبحان ربي العظيم» درې ځله (یا طاق ځله)، بیا:", "«سبحان ربي العظيم» سه بار، سپس:", "\"Subhana rabbiyal-azim\" 3 times, then:"),
+                tr("«سمع الله لمن حمده، ربنا لك الحمد» وروسته:", "«سمع الله لمن حمده، ربنا لك الحمد» سپس:", "\"Sami'a Allahu liman hamidah, Rabbana lakal-hamd\", then:"),
+                tr("«سبحان ربي الأعلى» درې ځله (یا طاق ځله)، بیا:", "«سبحان ربي الأعلى» سه بار، سپس:", "\"Subhana rabbiyal-a'la\" 3 times, then:"),
                 tr("دلته هم:", "اینجا هم:", "Here too:"),
-                tr("«سبحان ربي الأعلى» ۳ خله، بیا:", "«سبحان ربی الأعلى» ۳ بار، سپس:", "\"Subhana rabbiyal-a'la\" 3 times, then:")};
+                tr("«سبحان ربي الأعلى» درې ځله (یا طاق ځله)، بیا:", "«سبحان ربي الأعلى» سه بار، سپس:", "\"Subhana rabbiyal-a'la\" 3 times, then:")};
         for (int i = 0; i < 7; i++) {
             if (i > 0) {
                 View sep = new View(this);
@@ -224,12 +240,11 @@ public class SalatTasbihActivity extends Activity {
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
         tx.setPaddingRelative(k.dp(12), 0, 0, 0);
-        TextView t = k.title(title, 15, ink());
-        tx.addView(t);
+        tx.addView(k.title(title, 15, ink()));
         TextView s = k.text(says, 12.5f, sub());
         s.setLineSpacing(k.dp(2), 1f);
         tx.addView(s);
-        TextView p = pill(tr(L.num(count) + " خله ذکر", L.num(count) + " بار ذکر", L.num(count) + " times dhikr"));
+        TextView p = pill(tr(L.num(count) + " ځله ذکر", L.num(count) + " بار ذکر", L.num(count) + " times dhikr"));
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2);
         pl.topMargin = k.dp(6);
         tx.addView(p, pl);
@@ -243,44 +258,46 @@ public class SalatTasbihActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setWeightSum(3);
         String[][] d = {
-                {"75", tr("په یو رکعت", "در یک رکعت", "per rak'a")},
+                {"75", tr("په یو رکعت کې", "در هر رکعت", "per rak'a")},
                 {"4", tr("رکعته", "رکعت", "rak'as")},
-                {"300", tr("ټول خله", "مجموع", "total")}};
+                {"300", tr("ټول ځله", "مجموع", "total")}};
         for (String[] x : d) {
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER);
             col.addView(k.title(L.num(Integer.parseInt(x[0])), 24, 0xFFFFE27A));
-            col.addView(k.strong(x[1], 12.5f, 0xFFFFF0B0));
+            TextView lb = k.strong(x[1], 12.5f, 0xFFFFF0B0);
+            lb.setGravity(Gravity.CENTER);
+            col.addView(lb);
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
         }
-        c.addView(row);
+        c.addView(row, k.matchWrap());
     }
 
     private void otherCard() {
         LinearLayout c = card();
-        c.addView(head(tr("نور رکعتونه", "سایر رکعتها", "The other rak'as")));
+        c.addView(head(tr("نور رکعتونه", "رکعت‌های دیگر", "The other rak'as")));
         c.addView(body(tr(
-                "۲، ۳ او ۴ رکعت په همدې ترتیب دي. توپیز دا دی چې د رکعت په پیل کې، له بسم الله او فاتحې مخکې، لومړۍ ۱۵ خله ذکر وایې (له ثنا پرته).",
-                "رکعت ۲، ۳ و ۴ همین ترتیب است. تفاوت: در آغاز رکعت، پیش از بسم الله و فاتحه، ابتدا ۱۵ بار ذکر گفته می‌شود (بدون ثنا).",
-                "Rak'as 2, 3 and 4 follow the same order. The difference: at the start of the rak'a, before Bismillah and Fatiha, say the dhikr 15 times first (no thana).")));
+                "د دویم، درېیم او څلورم رکعت ترتیب هم همدا دی. یوازې یو توپیر لري: د هر رکعت په پیل کې، له بسم الله او فاتحې مخکې، لومړی ۱۵ ځله ذکر وایې (ثنا یوازې په لومړي رکعت کې وي).",
+                "ترتیب رکعت دوم، سوم و چهارم هم همین است. فقط یک تفاوت دارد: در آغاز هر رکعت، پیش از بسم الله و فاتحه، ابتدا ۱۵ بار ذکر گفته می‌شود (ثنا فقط در رکعت اول است).",
+                "Rak'as 2, 3 and 4 follow the same order, with one difference: at the start of each rak'a, before Bismillah and Fatiha, say the dhikr 15 times first (thana is only in the first rak'a).")));
     }
 
     private void endCard() {
         LinearLayout c = card();
-        c.addView(head(tr("ناستې او سلام", "نشستن و سلام", "Sitting and salam")));
+        c.addView(head(tr("ناسته او سلام", "نشستن و سلام", "Sitting and salam")));
         c.addView(body(tr(
-                "نیت د همې کونې شون زمینه یو دی. د دویم رکعت په ناسته کې تشهد تر «عبده ورسوله» ویل کیږي او بیا پاښیږی. د ښوم رکعت په پای کې بښپر تشهد، درود، «ربنا آتنا في الدنيا حسنة…» او سلام.",
-                "نیت همه چهار رکعت یکی است. در نشستن رکعت دوم تشهد تا «عبده ورسوله» گفته می‌شود و برمی‌خیزی. در پایان رکعت چهارم تشهد کامل، درود، «ربنا آتنا…» و سلام.",
-                "One niyyah for all four rak'as. In the sitting after rak'a 2 say tashahhud up to \"abduhu wa rasuluh\", then stand. At the end of rak'a 4: full tashahhud, durood, \"Rabbana atina…\" and salam.")));
+                "نیت د ټولو څلورو رکعتو لپاره یو ځل کېږي. د دویم رکعت په ناسته کې یوازې تشهد تر «عبده ورسوله» پورې وایې او بیا پاڅېږې. د څلورم رکعت په پای کې بشپړ تشهد، درود، «ربنا آتنا في الدنيا حسنة…» او دواړو خواوو ته سلام وایې.",
+                "نیت برای هر چهار رکعت یک بار است. در نشستن رکعت دوم فقط تشهد تا «عبده ورسوله» خوانده می‌شود و سپس برمی‌خیزی. در پایان رکعت چهارم تشهد کامل، درود، «ربنا آتنا فی الدنیا حسنة…» و سلام به هر دو طرف گفته می‌شود.",
+                "One niyyah covers all four rak'as. In the sitting after rak'a 2, say the tashahhud only up to \"abduhu wa rasuluh\", then stand. At the end of rak'a 4: the full tashahhud, durood, \"Rabbana atina…\" and salam to both sides.")));
     }
 
     private void sourceCard() {
         LinearLayout c = card();
-        c.addView(head(tr("سرچینې", "منبع", "Source")));
+        c.addView(head(tr("سرچینه", "منبع", "Source")));
         c.addView(body(tr(
-                "د ترمذي روایت له عبدالله بن مبارک خخه، او د مدرسو متنونو سره پرتله شوی. د حدیث د سند په اړه علماو توپیز لري، د عمل پرې مخکې خپل عالم ته مراجعه وکړئ.",
-                "روایت ترمذی از عبدالله بن مبارک، با متون مدارس مقایسه شده. علما در سند حدیث اختلاف دارند؛ قبل از عمل از عالم خود بپرسید.",
-                "Narration of al-Tirmidhi from Abdullah ibn al-Mubarak, compared with madrasa texts. Scholars differ on the hadith's chain; ask your own scholar before acting on it.")));
+                "د ترمذي روایت له عبدالله بن مبارک نه، چې د مدرسو له متنونو سره پرتله شوی دی. د دې حدیث د سند په اړه علماء توپیر لري؛ له عمل مخکې خپل عالم ته مراجعه وکړئ.",
+                "روایت ترمذی از عبدالله بن مبارک، که با متن‌های مدارس مقایسه شده است. علما دربارهٔ سند این حدیث اختلاف دارند؛ پیش از عمل از عالم خود بپرسید.",
+                "Narration of al-Tirmidhi from Abdullah ibn al-Mubarak, compared with madrasa texts. Scholars differ on the chain of this hadith; ask your own scholar before acting on it.")));
     }
 }
