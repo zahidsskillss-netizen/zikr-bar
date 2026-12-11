@@ -114,8 +114,9 @@ public class TasbihActivity extends Activity {
         h.setPadding(k.dp(8), k.dp(10), k.dp(8), k.dp(10));
         TextView back = icon(L.rtl() ? "→" : "←", v -> finish());
         h.addView(back);
-        TextView t = k.title(L.t("tasbih_t"), 22, D_TEXT);
-        t.setPadding(k.dp(14), 0, k.dp(14), 0);
+        TextView t = k.title(L.t("tasbih_t"), 20, D_TEXT);
+        t.setSingleLine(true);
+        t.setPadding(k.dp(8), 0, k.dp(8), 0);
         h.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         h.addView(icon("\u21C5", v -> ListEditor.dialog(this, k, this::recreate)));
         h.addView(icon("↻", v -> confirmReset()));
@@ -151,8 +152,8 @@ public class TasbihActivity extends Activity {
         b.setGravity(Gravity.CENTER);
         b.setBackground(k.rounded(Theme.ov(0x14), 14, 0));
         b.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(k.dp(38), k.dp(38));
-        lp.setMarginStart(k.dp(4));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(k.dp(34), k.dp(34));
+        lp.setMarginStart(k.dp(2));
         b.setTextSize(19);
         b.setLayoutParams(lp);
         return b;
@@ -684,7 +685,8 @@ public class TasbihActivity extends Activity {
             bp.setStyle(Paint.Style.FILL);
 
             // the tap button: a gold-rimmed medallion with the ring counter, breathing ripples and a live count
-            float ncy = h * 0.46f, rr = Math.min(w * 0.2f, h * 0.24f);
+            float rr = Math.min(w * 0.2f, h * 0.235f);
+            float ncy = Math.max(h * 0.46f, h * 0.30f + rr * 1.22f + k.dp(4));
             float press = 1f - 0.09f * plus;
             for (int j = 0; j < 2; j++) {
                 float ph = (idle + j * 0.5f) % 1f;
@@ -759,9 +761,11 @@ public class TasbihActivity extends Activity {
                 c.restore();
             }
             c.restore();
+            // one small line under the button: goal and rounds
             tp.setColor(0xCCFFFFFF);
-            tp.setTextSize(sp(11));
-            c.drawText("/ " + (g > 0 ? L.num(g) : "\u221E"), cx, ncy + rr * 1.14f + k.dp(16), tp);
+            tp.setTextSize(sp(11.5f));
+            String info = "/ " + (g > 0 ? L.num(g) : "\u221E") + "   \u00B7   " + L.f("tas_rounds", L.num(rounds()));
+            c.drawText(info, cx, Math.min(h - k.dp(8), ncy + rr * 1.14f + k.dp(16)), tp);
             if (plus > 0.02f) {
                 tp.setColor(0xFFFFE27A);
                 tp.setAlpha((int) (255 * plus));
@@ -776,9 +780,6 @@ public class TasbihActivity extends Activity {
                     c.drawCircle(cx + (float) Math.cos(ang) * dd, ncy + (float) Math.sin(ang) * dd, k.dp(2.2f) * plus + 1, bp);
                 }
             }
-            tp.setColor(0xB3FFFFFF);
-            tp.setTextSize(sp(13));
-            c.drawText(L.f("tas_rounds", L.num(rounds())), cx, ncy + rr * 1.14f + k.dp(40), tp);
         }
 
         @Override
