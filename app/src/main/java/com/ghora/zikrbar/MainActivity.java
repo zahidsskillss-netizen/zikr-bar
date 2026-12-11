@@ -1134,7 +1134,7 @@ public class MainActivity extends Activity {
         LinearLayout crow = new LinearLayout(this);
         ppChips.clear();
         for (int m : PeriodicStyles.EVERY) {
-            TextView chip = k.strong(minuteLabel(m), 13.5f, INK);
+            TextView chip = k.strong(m < 60 ? L.f("seconds", L.num(m)) : minuteLabel(m / 60), 13.5f, INK);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(k.dp(16), k.dp(10), k.dp(16), k.dp(10));
             chip.setOnClickListener(v -> {

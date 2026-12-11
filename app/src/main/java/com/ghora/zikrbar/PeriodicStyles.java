@@ -20,7 +20,8 @@ final class PeriodicStyles {
 
     static final int COUNT = 9;
     static final String[] KEYS = {"pp_0", "pp_1", "pp_2", "pp_3", "pp_4", "pp_5", "pp_6", "pp_7", "pp_8"};
-    static final int[] EVERY = {1, 5, 15, 30, 45, 60, 120, 180};
+    /** seconds */
+    static final int[] EVERY = {10, 15, 20, 60, 300, 900, 1800, 2700, 3600, 7200, 10800};
 
     private PeriodicStyles() {}
 

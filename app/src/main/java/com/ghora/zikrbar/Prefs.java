@@ -280,12 +280,13 @@ public final class Prefs {
     static void setHeadsUp(Context c, boolean on) { sp(c).edit().putBoolean("headsUp", on).apply(); }
     static boolean popupOn(Context c) { return sp(c).getBoolean("pOn", false); }
     static void setPopupOn(Context c, boolean on) { sp(c).edit().putBoolean("pOn", on).apply(); PopupAlarm.schedule(c); }
-    static int popupStyle(Context c) { return Math.max(0, Math.min(PeriodicStyles.COUNT - 1, sp(c).getInt("pStyle", 0))); }
+    static int popupStyle(Context c) { return Math.max(0, Math.min(PeriodicStyles.COUNT - 1, sp(c).getInt("pStyle", PeriodicStyles.COUNT - 1))); }
     static void setPopupStyle(Context c, int s) { sp(c).edit().putInt("pStyle", s).apply(); }
-    static float popupScale(Context c) { return Math.max(0.5f, Math.min(1.8f, sp(c).getFloat("pScale", 1f))); }
+    static float popupScale(Context c) { return Math.max(0.5f, Math.min(1.8f, sp(c).getFloat("pScale", 0.75f))); }
     static void setPopupScale(Context c, float v) { sp(c).edit().putFloat("pScale", v).apply(); }
-    static int popupEvery(Context c) { return sp(c).getInt("pEvery", 15); }
-    static void setPopupEvery(Context c, int m) { sp(c).edit().putInt("pEvery", m).putLong("pLast", 0).apply(); PopupAlarm.schedule(c); }
+    /** seconds between the periodic popups (older versions stored minutes in "pEvery") */
+    static int popupEvery(Context c) { return sp(c).contains("pEverySec") ? sp(c).getInt("pEverySec", 900) : sp(c).getInt("pEvery", 15) * 60; }
+    static void setPopupEvery(Context c, int sec) { sp(c).edit().putInt("pEverySec", sec).putLong("pLast", 0).apply(); PopupAlarm.schedule(c); }
 
     // ---- dhikr popup when the phone is unlocked ----
     static boolean unlockPopup(Context c) {

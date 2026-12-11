@@ -79,7 +79,7 @@ public class ZikrService extends Service {
         public void run() {
             if (Prefs.popupOn(ZikrService.this)) {
                 popupFromAlarm();
-                handler.postDelayed(this, Prefs.popupEvery(ZikrService.this) * 60_000L);
+                handler.postDelayed(this, Prefs.popupEvery(ZikrService.this) * 1000L);
             }
         }
     };
@@ -88,7 +88,7 @@ public class ZikrService extends Service {
     void popupFromAlarm() {
         if (!Prefs.popupOn(this)) { Prefs.log(this, "skip: popup off"); return; }
         long now = System.currentTimeMillis();
-        long every = Prefs.popupEvery(this) * 60_000L;
+        long every = Prefs.popupEvery(this) * 1000L;
         if (now - Prefs.sp(this).getLong("pLast", 0) < every - 8000) { Prefs.log(this, "skip: not due"); return; }
         int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (hr < 6 || hr >= 21) { Prefs.log(this, "skip: hour " + hr); return; }
@@ -310,7 +310,7 @@ public class ZikrService extends Service {
         handler.removeCallbacks(reminderCheck);
         handler.postDelayed(reminderCheck, 60_000);
         handler.removeCallbacks(popupTick);
-        if (Prefs.popupOn(this)) handler.postDelayed(popupTick, Prefs.popupEvery(this) * 60_000L);
+        if (Prefs.popupOn(this)) handler.postDelayed(popupTick, Prefs.popupEvery(this) * 1000L);
         return START_STICKY;
     }
 
