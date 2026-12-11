@@ -440,8 +440,10 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(k.dp(6), k.dp(10), k.dp(6), k.dp(8));
+        final boolean rtlMove = L.rtl();
         for (int rep = 0; rep < 2; rep++) {
-            for (Object[] x : f) {
+            for (int fi = 0; fi < f.length; fi++) {
+                Object[] x = f[rtlMove ? f.length - 1 - fi : fi];
                 final String id = (String) x[1];
                 LinearLayout it = new LinearLayout(this);
                 it.setOrientation(LinearLayout.VERTICAL);
@@ -449,35 +451,43 @@ public class MainActivity extends Activity {
                 it.setPadding(k.dp(4), k.dp(2), k.dp(4), k.dp(2));
                 TextView m = new TextView(this);
                 m.setText((String) x[0]);
-                m.setTextSize(21);
+                m.setTextSize(18);
                 m.setGravity(Gravity.CENTER);
                 m.setIncludeFontPadding(false);
                 m.setTextColor(Kit.GOLD);
-                m.setBackground(Theme.glass ? new Kit.Medallion(k.dp(54)) : fill(W_SOFT, 18));
-                it.addView(m, new LinearLayout.LayoutParams(k.dp(54), k.dp(54)));
-                TextView l = k.strong((String) x[2], 11.5f, W_INK);
+                m.setBackground(Theme.glass ? new Kit.Medallion(k.dp(46)) : fill(W_SOFT, 16));
+                it.addView(m, new LinearLayout.LayoutParams(k.dp(46), k.dp(46)));
+                TextView l = k.strong((String) x[2], 10.5f, W_INK);
                 l.setGravity(Gravity.CENTER);
                 l.setMaxLines(2);
-                l.setPadding(0, k.dp(5), 0, 0);
-                it.addView(l, new LinearLayout.LayoutParams(k.dp(78), -2));
+                l.setPadding(0, k.dp(4), 0, 0);
+                it.addView(l, new LinearLayout.LayoutParams(k.dp(68), -2));
                 it.setOnClickListener(v -> openFeature(id));
-                row.addView(it, new LinearLayout.LayoutParams(k.dp(84), -2));
+                row.addView(it, new LinearLayout.LayoutParams(k.dp(74), -2));
             }
         }
         hs.addView(row);
         final float speed = k.dp(34);   // pixels per second
         final boolean[] paused = {false};
+        final boolean[] started = {false};
         final long[] last = {0};
         final Runnable[] tick = new Runnable[1];
         final Runnable resume = () -> paused[0] = false;
         tick[0] = () -> {
             if (!hs.isAttachedToWindow()) return;
             long now = android.os.SystemClock.uptimeMillis();
-            if (last[0] != 0 && !paused[0]) {
-                int half = row.getWidth() / 2;
+            int half = row.getWidth() / 2;
+            if (half > 0 && !started[0]) {
+                started[0] = true;
+                if (rtlMove) hs.setScrollX(half);
+            }
+            if (last[0] != 0 && !paused[0] && half > 0) {
                 float dx = speed * (now - last[0]) / 1000f;
-                hs.setScrollX(hs.getScrollX() + Math.max(1, Math.round(dx)));
-                if (half > 0 && hs.getScrollX() >= half) hs.setScrollX(hs.getScrollX() - half);
+                int step = Math.max(1, Math.round(dx));
+                int x = hs.getScrollX() + (rtlMove ? -step : step);
+                if (x >= half && !rtlMove) x -= half;
+                if (x <= 0 && rtlMove) x += half;
+                hs.setScrollX(x);
             }
             last[0] = now;
             hs.postOnAnimation(tick[0]);
@@ -505,6 +515,8 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(k.glass(22));
+        box.setPadding(k.dp(5), k.dp(2), k.dp(5), k.dp(2));
+        box.setClipToOutline(true);
         box.addView(hs, k.matchWrap());
         return box;
     }
