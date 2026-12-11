@@ -1722,6 +1722,7 @@ public class MainActivity extends Activity {
 
     private void openFeature(String id) {
         if (id.equals("tilawat")) startActivity(new Intent(this, TilawatActivity.class));
+        else if (id.equals("salat")) startActivity(new Intent(this, SalatTasbihActivity.class));
         else if (id.equals("tasks")) startActivity(new Intent(this, TasksActivity.class));
         else if (id.equals("prayer")) startActivity(new Intent(this, PrayerActivity.class));
         else if (id.equals("duas")) startActivity(new Intent(this, DuaActivity.class));
@@ -1817,6 +1818,7 @@ public class MainActivity extends Activity {
                 {"\uD83D\uDD4C", "prayer", L.t("tile_prayer")},
                 {"\uD83E\uDD32", "duas", L.t("tile_duas")},
                 {"\uD83D\uDCD6", "tilawat", L.t("tl_title")},
+                {"\uD83D\uDD4B", "salat", L.t("sal_t")},
                 {"\u2705", "tasks", L.t("tk_tile")},
                 {"\uD83D\uDD14", "reminder", L.t("c_rem_t")},
                 {"\uD83D\uDCDD", "list", L.t("c_list_t")},

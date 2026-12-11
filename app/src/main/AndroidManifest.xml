@@ -53,6 +53,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".SalatTasbihActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".InfoActivity"
             android:exported="false" />
 
