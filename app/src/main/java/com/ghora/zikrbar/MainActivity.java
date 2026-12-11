@@ -383,13 +383,46 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    /** Top-bar chip look: cream (or dark) glass with a gold rim in the design themes. */
+    private android.graphics.drawable.Drawable chipBg() {
+        if (Theme.glass) {
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    Theme.dark ? new int[]{0xFF1B2F33, 0xFF10201F} : Theme.id == Theme.NOOR ? new int[]{0xFFFFFDF1, 0xFFF7F0CD} : new int[]{0xFFFFFFFF, 0xFFFBF5DC});
+            g.setCornerRadius(k.dp(18));
+            g.setStroke(k.dp(1.8f), Theme.id == Theme.NOOR ? 0xFFE3B53A : Kit.GOLD_LINE);
+            return new RippleDrawable(ColorStateList.valueOf(0x22000000), g, null);
+        }
+        return new RippleDrawable(ColorStateList.valueOf(0x22000000), k.rounded(W_SOFT, 18, W_TRACK), null);
+    }
+
+    private int chipFg() {
+        return Theme.glass ? (Theme.dark ? Kit.GOLD : Kit.GREEN) : W_INK;
+    }
+
+    private ImageView paletteChip() {
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(R.drawable.ic_palette);
+        iv.setColorFilter(chipFg());
+        iv.setPadding(k.dp(12), k.dp(7), k.dp(12), k.dp(7));
+        iv.setBackground(chipBg());
+        iv.setOnClickListener(v -> chooseTheme());
+        return iv;
+    }
+
     private void chooseTheme() {
-        String[] names = new String[Theme.KEYS.length];
-        for (int i = 0; i < names.length; i++) names[i] = L.t(Theme.KEYS[i]);
+        final int[] ids = Theme.SHOWN;
+        String[] names = new String[ids.length];
+        int cur = 0;
+        for (int i = 0; i < names.length; i++) {
+            names[i] = L.t(Theme.KEYS[ids[i]]);
+            if (ids[i] == Theme.id) cur = i;
+        }
         new AlertDialog.Builder(this)
                 .setTitle(L.t("choose_theme"))
-                .setSingleChoiceItems(names, Theme.id, (d, which) -> {
+                .setSingleChoiceItems(names, cur, (d, w) -> {
                     d.dismiss();
+                    int which = ids[w];
                     if (which == Theme.id) return;
                     Theme.save(this, which);
                     Theme.load(this);
@@ -1482,24 +1515,21 @@ public class MainActivity extends Activity {
         });
         bar.addView(powerChip, new LinearLayout.LayoutParams(k.dp(46), k.dp(46)));
         paintPower();
-        TextView lang = k.strong("\u25D0  " + L.NAMES[L.lang] + "  \u25BE", 13.5f, W_INK);
+        TextView lang = k.strong("\u25D0  " + L.NAMES[L.lang] + "  \u25BE", 13.5f, chipFg());
         lang.setPadding(k.dp(14), k.dp(7), k.dp(14), k.dp(9));
-        lang.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), k.rounded(W_SOFT, 18, W_TRACK), null));
+        lang.setBackground(chipBg());
         lang.setOnClickListener(v -> chooseLanguage());
         LinearLayout.LayoutParams lgp = new LinearLayout.LayoutParams(-2, -2);
         lgp.setMarginStart(k.dp(8));
         bar.addView(lang, lgp);
-        TextView thm = k.strong("\u2726", 16f, W_INK);
-        thm.setPadding(k.dp(14), k.dp(7), k.dp(14), k.dp(9));
-        thm.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), k.rounded(W_SOFT, 18, W_TRACK), null));
-        thm.setOnClickListener(v -> chooseTheme());
-        LinearLayout.LayoutParams thp2 = new LinearLayout.LayoutParams(-2, -2);
+        ImageView thm = paletteChip();
+        LinearLayout.LayoutParams thp2 = new LinearLayout.LayoutParams(k.dp(48), k.dp(36));
         thp2.setMarginStart(k.dp(8));
         bar.addView(thm, thp2);
         bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView shr = k.strong("\u2197", 16f, W_GREEN);
+        TextView shr = k.strong("\u2197", 16f, Theme.glass ? chipFg() : W_GREEN);
         shr.setPadding(k.dp(14), k.dp(7), k.dp(14), k.dp(9));
-        shr.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), k.rounded(W_SOFT, 18, W_TRACK), null));
+        shr.setBackground(chipBg());
         shr.setOnClickListener(v -> InfoActivity.share(this));
         bar.addView(shr);
         root.addView(bar, k.matchWrap());
@@ -1807,7 +1837,13 @@ public class MainActivity extends Activity {
         LinearLayout tools = new LinearLayout(this);
         tools.setOrientation(LinearLayout.HORIZONTAL);
         tools.addView(toolChip("\u25D0  " + L.NAMES[L.lang] + "  \u25BE", v -> chooseLanguage()));
-        tools.addView(toolChip("\u2726", v -> chooseTheme()));
+        {
+            ImageView pc = paletteChip();
+            LinearLayout.LayoutParams pcl = new LinearLayout.LayoutParams(k.dp(48), k.dp(36));
+            pcl.setMarginEnd(k.dp(8));
+            pcl.bottomMargin = k.dp(4);
+            tools.addView(pc, pcl);
+        }
         tools.addView(toolChip("\u2197  " + L.t("share_now"), v -> InfoActivity.share(this)));
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
@@ -1848,10 +1884,14 @@ public class MainActivity extends Activity {
     }
 
     private TextView toolChip(String text, View.OnClickListener click) {
-        TextView c = k.strong(text, 13.5f, W_GREEN);
+        TextView c = k.strong(text, 13.5f, Theme.glass ? chipFg() : W_GREEN);
         c.setPadding(k.dp(14), k.dp(8), k.dp(14), k.dp(9));
-        c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x330F7A4B), fill(0xFFFFFFFF, 18), null));
-        c.setElevation(k.dp(2));
+        if (Theme.glass) {
+            c.setBackground(chipBg());
+        } else {
+            c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x330F7A4B), fill(0xFFFFFFFF, 18), null));
+            c.setElevation(k.dp(2));
+        }
         c.setOnClickListener(click);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMarginEnd(k.dp(8));

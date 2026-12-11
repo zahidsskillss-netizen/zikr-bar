@@ -22,6 +22,14 @@ import android.view.View;
 final class Theme {
 
     static final int AURORA = 0, EMERALD = 1, DAWN = 2, FROST = 3, TURQUOISE = 4, CLASSIC = 5, SUNRISE = 6, NOOR = 7;
+    /** Themes offered in the picker (the others are retired and map to Noor). */
+    static final int[] SHOWN = {AURORA, EMERALD, DAWN, NOOR};
+
+    private static int live(int t) {
+        for (int x : SHOWN) if (x == t) return t;
+        return NOOR;
+    }
+
     static final String[] KEYS = {"th_aurora", "th_emerald", "th_dawn", "th_frost", "th_turquoise", "th_classic", "th_sunrise", "th_noor"};
 
     static int id = AURORA;
@@ -39,7 +47,7 @@ final class Theme {
             sp.edit().putInt("theme", NOOR).putBoolean("noorMig2", true).apply();
             return NOOR;
         }
-        return sp.getInt("theme", NOOR);
+        return live(sp.getInt("theme", NOOR));
     }
 
     static void save(Context c, int t) {
