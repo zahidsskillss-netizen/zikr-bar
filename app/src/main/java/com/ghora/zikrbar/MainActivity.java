@@ -410,6 +410,105 @@ public class MainActivity extends Activity {
         return iv;
     }
 
+
+    // ============================ moving feature strip ============================
+
+    private final android.os.Handler stripH = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** A slowly moving row of every feature of the app. Touching it stops the movement; it starts again after a few seconds. */
+    private View featureStrip() {
+        Object[][] f = {
+                {"\uD83D\uDD4C", "prayer", L.t("tile_prayer")},
+                {"\uD83E\uDD32", "duas", L.t("tile_duas")},
+                {"\uD83D\uDCD6", "tilawat", L.t("tl_title")},
+                {"\uD83D\uDD4B", "salat", L.t("sal_t")},
+                {"\uD83D\uDCFF", "tasbih", L.t("c_tas_t")},
+                {L.num(99), "names", L.t("names99")},
+                {"\u2705", "tasks", L.t("tk_tile")},
+                {"\uD83D\uDD14", "reminder", L.t("c_rem_t")},
+                {"\uD83D\uDCDD", "list", L.t("c_list_t")},
+                {"\uD83D\uDC44", "face", L.t("c_face_t")},
+                {"\uFDF2", "bar", L.t("c_bar_t")},
+                {"\uD83D\uDD13", "unlock", L.t("c_unl_t")},
+                {"\uD83D\uDCD6", "words", L.t("sw_title")},
+                {"\u2699\uFE0F", "health", L.t("hl_t")},
+                {"\u2764", "support", L.t("ad_btn")}};
+        final HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(k.dp(6), k.dp(10), k.dp(6), k.dp(8));
+        for (int rep = 0; rep < 2; rep++) {
+            for (Object[] x : f) {
+                final String id = (String) x[1];
+                LinearLayout it = new LinearLayout(this);
+                it.setOrientation(LinearLayout.VERTICAL);
+                it.setGravity(Gravity.CENTER_HORIZONTAL);
+                it.setPadding(k.dp(4), k.dp(2), k.dp(4), k.dp(2));
+                TextView m = new TextView(this);
+                m.setText((String) x[0]);
+                m.setTextSize(21);
+                m.setGravity(Gravity.CENTER);
+                m.setIncludeFontPadding(false);
+                m.setTextColor(Kit.GOLD);
+                m.setBackground(Theme.glass ? new Kit.Medallion(k.dp(54)) : fill(W_SOFT, 18));
+                it.addView(m, new LinearLayout.LayoutParams(k.dp(54), k.dp(54)));
+                TextView l = k.strong((String) x[2], 11.5f, W_INK);
+                l.setGravity(Gravity.CENTER);
+                l.setMaxLines(2);
+                l.setPadding(0, k.dp(5), 0, 0);
+                it.addView(l, new LinearLayout.LayoutParams(k.dp(78), -2));
+                it.setOnClickListener(v -> openFeature(id));
+                row.addView(it, new LinearLayout.LayoutParams(k.dp(84), -2));
+            }
+        }
+        hs.addView(row);
+        final float speed = k.dp(34);   // pixels per second
+        final boolean[] paused = {false};
+        final long[] last = {0};
+        final Runnable[] tick = new Runnable[1];
+        final Runnable resume = () -> paused[0] = false;
+        tick[0] = () -> {
+            if (!hs.isAttachedToWindow()) return;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (last[0] != 0 && !paused[0]) {
+                int half = row.getWidth() / 2;
+                float dx = speed * (now - last[0]) / 1000f;
+                hs.setScrollX(hs.getScrollX() + Math.max(1, Math.round(dx)));
+                if (half > 0 && hs.getScrollX() >= half) hs.setScrollX(hs.getScrollX() - half);
+            }
+            last[0] = now;
+            hs.postOnAnimation(tick[0]);
+        };
+        hs.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) {
+                paused[0] = true;
+                stripH.removeCallbacks(resume);
+            } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                stripH.removeCallbacks(resume);
+                stripH.postDelayed(resume, 3500);
+            }
+            return false;
+        });
+        hs.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {
+                last[0] = 0;
+                v.postOnAnimation(tick[0]);
+            }
+            @Override public void onViewDetachedFromWindow(View v) {
+                stripH.removeCallbacks(resume);
+            }
+        });
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(k.glass(22));
+        box.addView(hs, k.matchWrap());
+        return box;
+    }
+
     private void chooseTheme() {
         final int[] ids = Theme.SHOWN;
         String[] names = new String[ids.length];
@@ -1558,7 +1657,8 @@ public class MainActivity extends Activity {
         top.addView(activeChip);
         root.addView(top, k.topMargin(6));
 
-        root.addView(homeNowCard(), k.topMargin(16));
+        root.addView(featureStrip(), k.topMargin(14));
+        root.addView(homeNowCard(), k.topMargin(14));
 
         LinearLayout r1 = new LinearLayout(this);
         r1.setOrientation(LinearLayout.HORIZONTAL);
@@ -1607,7 +1707,7 @@ public class MainActivity extends Activity {
         boolean morning = cat == AdhkarData.MORNING;
 
         LinearLayout c = whiteCard(28);
-        c.setPadding(k.dp(18), k.dp(18), k.dp(18), k.dp(18));
+        c.setPadding(k.dp(18), k.dp(14), k.dp(18), k.dp(16));
         View.OnClickListener open = v -> startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, cat));
         c.setOnClickListener(open);
 
@@ -1754,6 +1854,8 @@ public class MainActivity extends Activity {
         if (id.equals("tilawat")) startActivity(new Intent(this, TilawatActivity.class));
         else if (id.equals("salat")) startActivity(new Intent(this, SalatTasbihActivity.class));
         else if (id.equals("tasks")) startActivity(new Intent(this, TasksActivity.class));
+        else if (id.equals("health")) startActivity(new Intent(this, HealthActivity.class));
+        else if (id.equals("support")) SupportActivity.open(this);
         else if (id.equals("prayer")) startActivity(new Intent(this, PrayerActivity.class));
         else if (id.equals("duas")) startActivity(new Intent(this, DuaActivity.class));
         else if (id.equals("words")) startActivity(new Intent(this, SalahWordsActivity.class));
