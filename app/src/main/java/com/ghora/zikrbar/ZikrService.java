@@ -79,7 +79,11 @@ public class ZikrService extends Service {
         public void run() {
             if (Prefs.popupOn(ZikrService.this)) {
                 popupFromAlarm();
-                handler.postDelayed(this, Prefs.popupEvery(ZikrService.this) * 1000L);
+                // the next beat is exactly one interval after the last popup, so 10 s means 10 s
+                long every = Prefs.popupEvery(ZikrService.this) * 1000L;
+                long due = Prefs.sp(ZikrService.this).getLong("pLast", 0) + every - System.currentTimeMillis();
+                long floor = every >= 60_000L ? 15_000L : 1000L;
+                handler.postDelayed(this, Math.max(floor, Math.min(every, due)));
             }
         }
     };
@@ -89,13 +93,14 @@ public class ZikrService extends Service {
         if (!Prefs.popupOn(this)) { Prefs.log(this, "skip: popup off"); return; }
         long now = System.currentTimeMillis();
         long every = Prefs.popupEvery(this) * 1000L;
-        if (now - Prefs.sp(this).getLong("pLast", 0) < every - 8000) { Prefs.log(this, "skip: not due"); return; }
+        long slack = every >= 60_000L ? 8000L : every / 5;
+        if (now - Prefs.sp(this).getLong("pLast", 0) < every - slack) { Prefs.log(this, "skip: not due"); return; }
         int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (hr < 6 || hr >= 21) { Prefs.log(this, "skip: hour " + hr); return; }
         if (!Settings.canDrawOverlays(this)) { Prefs.log(this, "skip: no overlay perm"); return; }
         if (unlockPopup != null) { Prefs.log(this, "skip: another popup up"); return; }
         // the unlock dhikr was just shown: do not put a second one right after it, try again next minute
-        if (now - Prefs.sp(this).getLong("dgShown", 0) < 45_000) { Prefs.log(this, "skip: popup just shown"); return; }
+        if (now - Prefs.sp(this).getLong("dgShown", 0) < Math.min(45_000L, every / 2)) { Prefs.log(this, "skip: popup just shown"); return; }
         Prefs.sp(this).edit().putLong("pLast", now).apply();
         Prefs.log(this, "show periodic");
         handler.post(this::showPeriodic);

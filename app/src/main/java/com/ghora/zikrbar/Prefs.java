@@ -285,7 +285,10 @@ public final class Prefs {
     static float popupScale(Context c) { return Math.max(0.5f, Math.min(1.8f, sp(c).getFloat("pScale", 0.75f))); }
     static void setPopupScale(Context c, float v) { sp(c).edit().putFloat("pScale", v).apply(); }
     /** seconds between the periodic popups (older versions stored minutes in "pEvery") */
-    static int popupEvery(Context c) { return sp(c).contains("pEverySec") ? sp(c).getInt("pEverySec", 900) : sp(c).getInt("pEvery", 15) * 60; }
+    static int popupEvery(Context c) {
+        if (sp(c).contains("pEverySec")) return sp(c).getInt("pEverySec", 300);
+        return sp(c).contains("pEvery") ? sp(c).getInt("pEvery", 5) * 60 : 300;
+    }
     static void setPopupEvery(Context c, int sec) { sp(c).edit().putInt("pEverySec", sec).putLong("pLast", 0).apply(); PopupAlarm.schedule(c); }
 
     // ---- dhikr popup when the phone is unlocked ----
