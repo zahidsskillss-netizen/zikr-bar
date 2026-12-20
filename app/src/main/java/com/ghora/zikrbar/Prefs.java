@@ -360,7 +360,7 @@ public final class Prefs {
 
     // ---- edge button: a long bar on the screen edge, tap = one dhikr
     static boolean edgeBar(Context c) {
-        return sp(c).getBoolean("edgeBar", false);
+        return false; // the edge button was removed
     }
 
     static void setEdgeBar(Context c, boolean on) {

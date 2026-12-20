@@ -32,6 +32,19 @@ import static com.ghora.zikrbar.Kit.*;
  */
 public class AdhkarActivity extends Activity {
 
+    private long adT0 = System.currentTimeMillis();
+    private boolean adAsked;
+
+    @Override
+    public void finish() {
+        if (!adAsked && !isFinishing()) {
+            adAsked = true;
+            if (AdManager.offerOnLeave(this, adT0, () -> super.finish())) return;
+        }
+        super.finish();
+    }
+
+
     static final String EXTRA_TAB = "tab";
     /** Opens a dua list from assets/&lt;file&gt;.json with this title, instead of an adhkar category. */
     static final String EXTRA_FILE = "file", EXTRA_TITLE = "title";
@@ -445,6 +458,7 @@ public class AdhkarActivity extends Activity {
                                     .withEndAction(() -> {
                                         list.removeView(v);
                                         updateProgress();
+                                        maybeDoneAd();
                                     }).start();
                         } else {
                             v.animate().translationX(0f).alpha(1f).setDuration(180).start();
@@ -532,10 +546,24 @@ public class AdhkarActivity extends Activity {
                     .withEndAction(() -> {
                         list.removeView(c);
                         updateProgress();
+                        maybeDoneAd();
                     }).start();
         });
         enableSwipeAway(c, i);
         return c;
+    }
+
+    private boolean doneAdAsked;
+
+    /** After the user finishes the morning/evening list: a thank-you with a polite request, then one ad. */
+    private void maybeDoneAd() {
+        if (doneAdAsked || (cat != AdhkarData.MORNING && cat != AdhkarData.EVENING)) return;
+        if (AdhkarData.doneCount(left) != items.length) return;
+        doneAdAsked = true;
+        root.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (AdManager.offer(this, L.t("ad_done"), () -> { })) adAsked = true;
+        }, 1400);
     }
 
     private void updateProgress() {

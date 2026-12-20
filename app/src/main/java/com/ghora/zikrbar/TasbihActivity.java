@@ -39,6 +39,19 @@ import static com.ghora.zikrbar.Kit.*;
  */
 public class TasbihActivity extends Activity {
 
+    private long adT0 = System.currentTimeMillis();
+    private boolean adAsked;
+
+    @Override
+    public void finish() {
+        if (!adAsked && !isFinishing()) {
+            adAsked = true;
+            if (AdManager.offerOnLeave(this, adT0, () -> super.finish())) return;
+        }
+        super.finish();
+    }
+
+
     static int D_BG = 0xFF0D1B18, D_BG2 = 0xFF0F2B27, D_CARD = 0xFF1A2724, D_HEAD = 0xFF0F2A1C;
     static int D_TEXT = Theme.ov(0xFF), D_MUTED = Theme.ov(0x99), D_ACCENT = 0xFF63D3A0, D_GOLD = 0xFFE9C46A;
     static final int[] GOALS = {7, 10, 33, 41, 99, 100, 313, 500, 1000, 0};

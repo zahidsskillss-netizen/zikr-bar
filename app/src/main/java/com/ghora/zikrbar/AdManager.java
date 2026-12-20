@@ -6,6 +6,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.unity3d.ads.IUnityAdsInitializationListener;
@@ -20,7 +21,7 @@ import com.unity3d.services.banners.UnityBannerSize;
 /**
  * Unity Ads (optional ads). LIVE ads (TEST_MODE = false). Set to true only for testing.
  * Rules: banner only on settings/info pages (never on dhikr, adhkar, dua, tasbih or Quran pages),
- * interstitial at most twice a day (and not closer than 5 minutes apart), rewarded only when the user taps the button.
+ * interstitial only when leaving after a long stay, after finishing the morning/evening adhkar, or on exit (max 3 a day, 5 minutes apart), always after a short support message, rewarded only when the user taps the button.
  */
 final class AdManager {
 
@@ -30,8 +31,12 @@ final class AdManager {
     static final String INTERSTITIAL = "BP_Interstitial_Android";
     static final String REWARDED = "BP_Rewarded_Android";
 
-    static final int MAX_INTERSTITIAL_PER_DAY = 2;
+    static final int MAX_INTERSTITIAL_PER_DAY = 3;
     private static final long MIN_GAP_MS = 5 * 60 * 1000L;
+    /** staying this long on one page, or this long in the app, earns one ad when the user leaves */
+    static final long STAY_MS = 90_000L, SESSION_MS = 4 * 60_000L;
+    static boolean noAd;
+    static long sessionStart = System.currentTimeMillis();
 
     private static boolean initStarted, ready, intLoaded, rewLoaded, intLoading, rewLoading;
 
@@ -109,25 +114,66 @@ final class AdManager {
         return new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
     }
 
-    /** Shows an interstitial if allowed (max twice a day, 5 minutes apart). Call when the user leaves a settings page. */
-    static void maybeInterstitial(Activity a) {
-        if (!ready || !intLoaded) { loadInterstitial(); return; }
+    private static boolean canShow(Activity a) {
+        if (!ready || !intLoaded) { loadInterstitial(); return false; }
         android.content.SharedPreferences sp = Prefs.sp(a);
         String day = today();
         int n = day.equals(sp.getString("adIntDay", "")) ? sp.getInt("adIntCount", 0) : 0;
         long last = sp.getLong("adIntLast", 0);
-        long now = System.currentTimeMillis();
-        if (n >= MAX_INTERSTITIAL_PER_DAY || now - last < MIN_GAP_MS) return;
-        sp.edit().putString("adIntDay", day).putInt("adIntCount", n + 1).putLong("adIntLast", now).apply();
+        return n < MAX_INTERSTITIAL_PER_DAY && System.currentTimeMillis() - last >= MIN_GAP_MS;
+    }
+
+    private static void show(final Activity a, final Runnable after) {
+        android.content.SharedPreferences sp = Prefs.sp(a);
+        String day = today();
+        int n = day.equals(sp.getString("adIntDay", "")) ? sp.getInt("adIntCount", 0) : 0;
+        sp.edit().putString("adIntDay", day).putInt("adIntCount", n + 1).putLong("adIntLast", System.currentTimeMillis()).apply();
         intLoaded = false;
+        final Runnable next = () -> a.runOnUiThread(() -> { loadInterstitial(); if (after != null) after.run(); });
         try {
             UnityAds.show(a, INTERSTITIAL, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
-                @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError e, String m) { loadInterstitial(); }
+                @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError e, String m) { next.run(); }
                 @Override public void onUnityAdsShowStart(String id) { }
                 @Override public void onUnityAdsShowClick(String id) { }
-                @Override public void onUnityAdsShowComplete(String id, UnityAds.UnityAdsShowCompletionState s) { loadInterstitial(); }
+                @Override public void onUnityAdsShowComplete(String id, UnityAds.UnityAdsShowCompletionState s) { next.run(); }
             });
-        } catch (Throwable t) { loadInterstitial(); }
+        } catch (Throwable t) { next.run(); }
+    }
+
+    /**
+     * Asks politely first (a short support message), then shows one ad. Returns true when it took over;
+     * "after" then runs once the ad (or the message) is closed. Returns false (nothing shown) when no ad is allowed now.
+     */
+    static boolean offer(final Activity a, String msg, final Runnable after) {
+        if (a.isDestroyed() || !canShow(a)) return false;
+        Kit k = new Kit(a);
+        TextView t = k.text(msg, 15.5f, 0xFF2B2B2B);
+        t.setGravity(Gravity.CENTER);
+        t.setLineSpacing(0, 1.25f);
+        t.setPadding(k.dp(22), k.dp(22), k.dp(22), k.dp(6));
+        final boolean[] went = {false};
+        try {
+            new android.app.AlertDialog.Builder(a)
+                    .setView(t)
+                    .setPositiveButton(L.t("ad_ok"), (d, w) -> { went[0] = true; show(a, after); })
+                    .setOnDismissListener(d -> { if (!went[0] && after != null) after.run(); })
+                    .show();
+        } catch (Throwable e) { return false; }
+        return true;
+    }
+
+    /** Leaving a page: one ad only if the user stayed a while (about 1.5 minutes or more). */
+    static boolean offerOnLeave(Activity a, long enteredAt, Runnable after) {
+        if (noAd) { noAd = false; return false; }
+        if (System.currentTimeMillis() - enteredAt < STAY_MS) return false;
+        return offer(a, L.t("ad_msg"), after);
+    }
+
+    /** Leaving the app from the home page after a long visit. */
+    static boolean offerOnExit(Activity a, Runnable after) {
+        if (System.currentTimeMillis() - sessionStart < SESSION_MS) return false;
+        sessionStart = System.currentTimeMillis();
+        return offer(a, L.t("ad_msg"), after);
     }
 
     // ---------------------------------------------------------------- rewarded

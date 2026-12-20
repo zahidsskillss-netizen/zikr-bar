@@ -73,10 +73,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    private long adT0 = System.currentTimeMillis();
+    private boolean adAsked;
+
     @Override
     public void finish() {
-        // leaving a settings page: maybe one interstitial (max 2 a day); never on the home or dhikr pages
-        if (section != null && !isFinishing()) AdManager.maybeInterstitial(this);
+        // an ad only when leaving after a long stay (settings page) or when leaving the app after a long visit
+        if (!adAsked && !isFinishing()) {
+            adAsked = true;
+            boolean took = (section == null)
+                    ? AdManager.offerOnExit(this, () -> super.finish())
+                    : (!section.equals("morepage") && AdManager.offerOnLeave(this, adT0, () -> super.finish()));
+            if (took) return;
+        }
         super.finish();
     }
 
@@ -796,30 +805,6 @@ public class MainActivity extends Activity {
             if (binding) return;
             if (on) requestTasbih(); else turnTasbihOff();
         });
-
-        // an edge button: a long bar on the left/right edge of the screen, tap = one dhikr
-        Switch edgeSw = new Switch(this);
-        edgeSw.setChecked(Prefs.edgeBar(this));
-        edgeSw.setOnCheckedChangeListener((b, on) -> {
-            if (on && !Settings.canDrawOverlays(this)) {
-                b.setChecked(false);
-                Toast.makeText(this, L.t("edge_perm"), Toast.LENGTH_LONG).show();
-                return;
-            }
-            Prefs.setEdgeBar(this, on);
-            if (on && !Prefs.running(this)) startBar(); else refreshService();
-        });
-        c.addView(switchRow("\u2194\uFE0F\u2003" + L.t("edge_t"), edgeSw));
-        Switch edgeSide = new Switch(this);
-        edgeSide.setChecked(Prefs.edgeRight(this));
-        edgeSide.setOnCheckedChangeListener((b, on) -> {
-            Prefs.setEdgeRight(this, on);
-            refreshService();
-        });
-        c.addView(switchRow(L.t("edge_side"), edgeSide));
-        TextView edgeNote = k.text(L.t("edge_note"), 12.5f, MUTED);
-        edgeNote.setPadding(k.dp(4), k.dp(2), k.dp(4), k.dp(6));
-        c.addView(edgeNote);
 
         c.addView(k.label(L.t("choose_design")));
         HorizontalScrollView hs = new HorizontalScrollView(this);
@@ -1683,9 +1668,9 @@ public class MainActivity extends Activity {
         LinearLayout r2 = new LinearLayout(this);
         r2.setOrientation(LinearLayout.HORIZONTAL);
         r2.setClipChildren(false);
-        r2.addView(gridCard(R.drawable.ic_beads, null, "tasbih", L.t("hm_btn"), 0xFF0F7A4B, 0xFFE3F4EA,
+        r2.addView(gridCard(R.drawable.ic_ring, null, "tasbih", L.t("hm_btn"), 0xFF0F7A4B, 0xFFE3F4EA,
                 v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "tasbih"))), gridLp());
-        r2.addView(gridCard(R.drawable.ic_book, null, "words", L.t("sw_title"), 0xFFB07A0A, 0xFFFBF0D2,
+        r2.addView(gridCard(R.drawable.ic_pray, null, "words", L.t("sw_title"), 0xFFB07A0A, 0xFFFBF0D2,
                 v -> startActivity(new Intent(this, SalahWordsActivity.class))), gridLp());
         root.addView(r2, k.topMargin(14));
 

@@ -20,6 +20,19 @@ import static com.ghora.zikrbar.TasbihActivity.*;
 /** Dua categories with icons. Each opens its list from assets/duas/&lt;id&gt;.json (added as texts arrive). */
 public class DuaActivity extends Activity {
 
+    private long adT0 = System.currentTimeMillis();
+    private boolean adAsked;
+
+    @Override
+    public void finish() {
+        if (!adAsked && !isFinishing()) {
+            adAsked = true;
+            if (AdManager.offerOnLeave(this, adT0, () -> super.finish())) return;
+        }
+        super.finish();
+    }
+
+
     /** id (file name and text key dua_&lt;id&gt;) and icon. */
     static final String[][] CATS = {
             {"all", "🤲"}, {"sleep", "🛏️"}, {"daily", "🕰️"},
