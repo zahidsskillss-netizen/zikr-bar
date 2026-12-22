@@ -10,8 +10,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.util.Calendar;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * The adhkar categories. Texts come word for word from Hisn al-Muslim (assets/adhkar/*.json);
@@ -26,7 +27,7 @@ final class AdhkarData {
 
     static final class Item {
         final String title, text, ref, virtue;
-        String meaning = "";
+        String meaning = "", evidence = "";
         final int times;
 
         Item(String title, String text, int times, String ref, String virtue) {
@@ -76,10 +77,39 @@ final class AdhkarData {
         }
     }
 
-    /** The items of a category; empty when that category has not been added yet. */
+    /** How many morning (or evening) adhkar are shown in one day; the list goes on from there the next day. */
+    static final int PER_DAY = 12;
+
+    /** The items to show now; empty when that category has not been added yet. Morning and evening: today's part. */
     static Item[] items(Context c, int cat) {
+        Item[] all = allItems(c, cat);
+        if ((cat != MORNING && cat != EVENING) || all.length <= PER_DAY) return all;
+        Item[] out = new Item[PER_DAY];
+        int from = (int) (dayNumber(cat) * PER_DAY % all.length);
+        for (int i = 0; i < PER_DAY; i++) out[i] = all[(from + i) % all.length];
+        return out;
+    }
+
+    /** Every item of a category, in the order of the book. */
+    static Item[] allItems(Context c, int cat) {
         String f = file(cat);
         return f == null ? new Item[0] : items(c, "adhkar/" + f);
+    }
+
+    /** The day a category belongs to: the evening adhkar stay the same until 3 at night. */
+    private static Calendar day(int cat) {
+        Calendar d = Calendar.getInstance();
+        if (cat == EVENING) d.add(Calendar.HOUR_OF_DAY, -3);
+        return d;
+    }
+
+    /** Days counted one by one in local time, also over the end of a year. */
+    static long dayNumber(int cat) {
+        Calendar d = day(cat);
+        Calendar u = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.US);
+        u.clear();
+        u.set(d.get(Calendar.YEAR), d.get(Calendar.MONTH), d.get(Calendar.DAY_OF_MONTH));
+        return u.getTimeInMillis() / 86_400_000L;
     }
 
     private static final java.util.HashMap<String, Item[]> files = new java.util.HashMap<>();
@@ -102,6 +132,9 @@ final class AdhkarData {
                 if (o.optBoolean("off", false)) continue;
                 Item it = new Item(o.optString("t"), o.optString("z"), o.optInt("n", 1),
                         o.optString("r"), o.optString("v"));
+                // evidence (d) from the Pashto book; the other languages keep the Arabic virtue
+                JSONObject d = o.optJSONObject("d");
+                if (d != null) it.evidence = d.optString("ps");
                 Object m = o.opt("m");
                 if (m instanceof JSONObject) it.meaning = DuaData.pick((JSONObject) m);
                 else if (m instanceof String) it.meaning = (String) m;
@@ -122,7 +155,7 @@ final class AdhkarData {
     }
 
     private static String key(int cat) {
-        return "left_" + cat + "_" + new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+        return "left_" + cat + "_" + new SimpleDateFormat("yyyyMMdd", Locale.US).format(day(cat).getTime());
     }
 
     /** How many times each item is still left today. */

@@ -72,12 +72,13 @@ public class AdhkarActivity extends Activity {
     }
 
     private boolean resumed;
+    private long builtDay;
 
     @Override
     protected void onResume() {
         super.onResume();
         // refresh the hub when coming back from a category (progress) or after midnight
-        if (resumed && cat == AdhkarData.HUB) build();
+        if (resumed && (cat == AdhkarData.HUB || (items != null && builtDay != AdhkarData.dayNumber(cat)))) build();
         resumed = true;
     }
 
@@ -322,6 +323,7 @@ public class AdhkarActivity extends Activity {
     // ================================================== one category
     private void buildCategory() {
         items = AdhkarData.items(this, cat);
+        builtDay = AdhkarData.dayNumber(cat);
         LinearLayout h = header(L.t(AdhkarData.nameKey(cat)), null);
 
         if (items.length == 0) {
@@ -347,6 +349,13 @@ public class AdhkarActivity extends Activity {
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(k.dp(22), k.dp(14), k.dp(22), 0);
         root.addView(hint);
+        int total = AdhkarData.allItems(this, cat).length;
+        if (total > items.length) {
+            TextView part = k.strong(L.f("today_part", L.num(items.length), L.num(total)), 13, GREEN);
+            part.setGravity(Gravity.CENTER);
+            part.setPadding(k.dp(22), k.dp(8), k.dp(22), 0);
+            root.addView(part);
+        }
 
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -355,9 +364,10 @@ public class AdhkarActivity extends Activity {
         lt.setDuration(260);
         list.setLayoutTransition(lt);
         root.addView(list, k.matchWrap());
-        for (int i : displayOrder()) if (left[i] > 0) list.addView(itemCard(i));
+        for (int i = 0; i < items.length; i++) if (left[i] > 0) list.addView(itemCard(i));
 
-        TextView src = k.text(L.t("source"), 12, MUTED);
+        boolean ma = cat == AdhkarData.MORNING || cat == AdhkarData.EVENING;
+        TextView src = k.text(L.t("source") + (ma && L.lang == L.PS ? "\nژباړه: صحیح حدیث پښتو" : ""), 12, MUTED);
         src.setGravity(Gravity.CENTER);
         src.setPadding(0, k.dp(18), 0, 0);
         root.addView(src);
@@ -371,34 +381,6 @@ public class AdhkarActivity extends Activity {
         root.addView(reset, rp);
 
         updateProgress();
-    }
-
-    /**
-     * Morning and evening adhkar: the short ones first, then the list turns around by one place every day,
-     * so yesterday's first dhikr goes to the end and the next one comes to the top.
-     * (Other categories keep the order of the book, as the order matters there.)
-     */
-    private Integer[] displayOrder() {
-        Integer[] o = new Integer[items.length];
-        for (int i = 0; i < o.length; i++) o[i] = i;
-        if (cat == AdhkarData.MORNING || cat == AdhkarData.EVENING) {
-            final int[] score = new int[items.length];
-            for (int i = 0; i < score.length; i++) {
-                AdhkarData.Item it = items[i];
-                score[i] = it.text.length() + (it.times - 1) * 25;
-            }
-            java.util.Arrays.sort(o, (a, b) -> Integer.compare(score[a], score[b])); // stable
-            int n = o.length;
-            if (n > 1) {
-                java.util.Calendar cal = java.util.Calendar.getInstance();
-                int day = cal.get(java.util.Calendar.YEAR) * 366 + cal.get(java.util.Calendar.DAY_OF_YEAR);
-                int shift = day % n;
-                Integer[] r = new Integer[n];
-                for (int i = 0; i < n; i++) r[i] = o[(i + shift) % n];
-                o = r;
-            }
-        }
-        return o;
     }
 
     /** Dragging a card to the left sends it away (said once, said some times, or not said at all). */
@@ -482,8 +464,9 @@ public class AdhkarActivity extends Activity {
         c.addView(text);
         addMeaning(c, it);
 
-        if (!it.virtue.isEmpty()) {
-            TextView v = k.arabic(it.virtue, 14.5f, MUTED);
+        boolean ev = L.lang == L.PS && !it.evidence.isEmpty();
+        if (ev || !it.virtue.isEmpty()) {
+            TextView v = ev ? k.text(it.evidence, 13, MUTED) : k.arabic(it.virtue, 14.5f, MUTED);
             v.setLineSpacing(0, 1.3f);
             v.setTextDirection(View.TEXT_DIRECTION_RTL);
             v.setPadding(k.dp(12), k.dp(8), k.dp(12), k.dp(10));

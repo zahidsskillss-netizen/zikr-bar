@@ -294,7 +294,7 @@ public final class Prefs {
         if (popupOwn(c)) all.addAll(list(c));
         if (popupAdhkar(c)) {
             int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-            for (AdhkarData.Item it : AdhkarData.items(c, h < 15 ? AdhkarData.MORNING : AdhkarData.EVENING)) {
+            for (AdhkarData.Item it : AdhkarData.allItems(c, h < 15 ? AdhkarData.MORNING : AdhkarData.EVENING)) {
                 if (it.text != null && it.text.length() > 0 && it.text.length() <= 90) all.add(it.text);
             }
         }
