@@ -1575,8 +1575,10 @@ public class MainActivity extends Activity {
         if (res != 0) {
             ImageView iv = new ImageView(this);
             iv.setImageResource(res);
-            iv.setColorFilter(color);
-            f.addView(iv, new FrameLayout.LayoutParams(k.dp(sizeDp * 0.54f), k.dp(sizeDp * 0.54f), Gravity.CENTER));
+            // colour 0: a full-colour picture that nearly fills the circle, instead of a one-colour sign
+            if (color != 0) iv.setColorFilter(color);
+            int side = k.dp(sizeDp * (color != 0 ? 0.54f : 0.95f));
+            f.addView(iv, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
         } else {
             TextView t = new TextView(this);
             t.setText(glyph);
@@ -1678,7 +1680,7 @@ public class MainActivity extends Activity {
         LinearLayout r2 = new LinearLayout(this);
         r2.setOrientation(LinearLayout.HORIZONTAL);
         r2.setClipChildren(false);
-        r2.addView(gridCard(R.drawable.ic_ring, null, "tasbih", L.t("hm_btn"), 0xFF0F7A4B, 0xFFE3F4EA,
+        r2.addView(gridCard(R.drawable.btn_icon, null, "tasbih", L.t("hm_btn"), 0, 0xFFE3F4EA,
                 v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "tasbih"))), gridLp());
         r2.addView(gridCard(R.drawable.ic_pray, null, "words", L.t("sw_title"), 0xFFB07A0A, 0xFFFBF0D2,
                 v -> startActivity(new Intent(this, SalahWordsActivity.class))), gridLp());
@@ -1768,7 +1770,7 @@ public class MainActivity extends Activity {
         LinearLayout c = whiteCard(26);
         c.setPadding(k.dp(14), k.dp(16), k.dp(14), k.dp(14));
         c.setOnClickListener(open);
-        c.addView(iconCircle(res, glyph, color, bg, 52));
+        c.addView(iconCircle(res, glyph, color, bg, color != 0 ? 52 : 57));
         TextView t = k.title(title, 15.5f, W_INK);
         t.setPadding(0, k.dp(12), 0, 0);
         t.setMaxLines(2);
