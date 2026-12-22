@@ -78,7 +78,7 @@ final class AdhkarData {
     }
 
     /** How many morning (or evening) adhkar are shown in one day; the list goes on from there the next day. */
-    static final int PER_DAY = 12;
+    static final int PER_DAY = 10;
 
     /** The items to show now; empty when that category has not been added yet. Morning and evening: today's part. */
     static Item[] items(Context c, int cat) {
