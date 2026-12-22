@@ -934,6 +934,7 @@ public class MainActivity extends Activity {
         box.setBackground(boxBg);
         box.setClipToOutline(true);
         TasbihView preview = new TasbihView(this);
+        preview.setCompact();
         preview.setState(style, "سُبْحَانَ اللَّهِ", 12, 33);
         box.addView(preview);
         t.addView(box, new LinearLayout.LayoutParams(k.dp(140), k.dp(160)));

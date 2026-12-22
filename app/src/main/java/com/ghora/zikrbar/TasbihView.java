@@ -109,13 +109,20 @@ public class TasbihView extends View {
         return TextUtils.ellipsize(text, tp, maxW, TextUtils.TruncateAt.END).toString();
     }
 
-    private float pillH(float sizeDp) {
-        return dp(sizeDp) * 2f;
+    /** Small samples (the design picker) keep no empty room above a short dhikr. */
+    private boolean compact;
+
+    void setCompact() {
+        compact = true;
+        requestLayout();
     }
 
-    private float pillW(float sizeDp, float maxW) {
-        zk(sizeDp, 0);
-        return Math.min(tp.measureText(text), maxW) + dp(28);
+    /**
+     * Room kept for the dhikr above the button. It is the same for every dhikr, so that the button itself
+     * never moves when the dhikr changes.
+     */
+    private float pillH(float sizeDp) {
+        return compact ? dp(sizeDp) * 2.1f : dp(80);
     }
 
     private static void centerText(Canvas c, Paint paint, String s, float cx, float cy) {
@@ -124,21 +131,41 @@ public class TasbihView extends View {
         c.drawText(s, cx, cy - (fm.ascent + fm.descent) / 2f, paint);
     }
 
-    private void pill(Canvas c, float cx, float top, float sizeDp, float maxW, int bg, int fg) {
+    private LabelFit label;
+    private String labelText;
+    private float labelW, labelD;
+
+    /** The dhikr on a dark plate that sits on the button and is never wider than it (w = width of the button). */
+    private void pill(Canvas c, float cx, float sizeDp, float w, int bg, int fg) {
         zk(sizeDp, fg);
-        String s = fit(maxW);
-        float w = tp.measureText(s) + dp(28);
-        float h = pillH(sizeDp);
-        r.set(cx - w / 2, top, cx + w / 2, top + h);
+        float side = dp(9), room = pillH(sizeDp);
+        if (label == null || labelW != w || labelD != d || !text.equals(labelText)) {
+            label = LabelFit.fit(text, w - side * 2, room, dp(sizeDp), (s, size) -> {
+                tp.setTextSize(size);
+                return tp.measureText(s);
+            });
+            labelText = text;
+            labelW = w;
+            labelD = d;
+        }
+        tp.setTextSize(label.size);
+        int n = label.lines.size();
+        float bw = Math.min(w, label.width + side * 2), h = LabelFit.height(n, label.size);
+        r.set(cx - bw / 2, room - h, cx + bw / 2, room);
         textArea.set(r);
         textArea.offset(dp(PAD), dp(PAD));
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
         p.setColor(bg);
         p.setShadowLayer(dp(4), 0, dp(2), 0x33000000);
-        c.drawRoundRect(r, h / 2, h / 2, p);
+        float round = Math.min(h / 2, dp(15));
+        c.drawRoundRect(r, round, round, p);
         p.clearShadowLayer();
-        centerText(c, tp, s, cx, top + h / 2);
+        float y = r.top + label.size * (LabelFit.PAD_V + LabelFit.PITCH) / 2;
+        for (String line : label.lines) {
+            centerText(c, tp, line, cx, y);
+            y += label.size * LabelFit.PITCH;
+        }
     }
 
     private void number(float sizeDp, int color, boolean mono) {
@@ -159,19 +186,18 @@ public class TasbihView extends View {
     // ---------- size ----------
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        float maxPill = dp(220);
         float w, h;
         switch (style) {
             case 0:
-                w = Math.max(dp(132), pillW(15, maxPill));
+                w = dp(132);
                 h = pillH(15) + dp(8) + dp(122);
                 break;
             case 1:
-                w = Math.max(dp(100), pillW(15, maxPill));
+                w = dp(100);
                 h = pillH(15) + dp(8) + dp(96);
                 break;
             case 2:
-                w = Math.max(dp(154), pillW(16, maxPill));
+                w = dp(154);
                 h = pillH(16) + dp(10) + dp(150);
                 break;
             case 3:
@@ -182,7 +208,7 @@ public class TasbihView extends View {
             case 7:
             case 8: {
                 float sc = ringScale();
-                w = Math.max(BMP_W * sc, pillW(15, maxPill));
+                w = BMP_W * sc;
                 h = pillH(15) + dp(2) + BMP_H * sc;
                 break;
             }
@@ -207,14 +233,14 @@ public class TasbihView extends View {
             case 45: {
                 android.graphics.Bitmap pb = photoBitmap(style >= 40 ? style - 27 : style >= 30 ? style - 23 : style - 20);
                 float sc = photoScale(pb);
-                w = Math.max((pb == null ? 100 : pb.getWidth()) * sc, pillW(15, maxPill));
+                w = (pb == null ? 100 : pb.getWidth()) * sc;
                 h = pillH(15) + dp(2) + (pb == null ? 100 : pb.getHeight()) * sc;
                 break;
             }
             case 15:
             case 16:
             case 17:
-                w = Math.max(dp(170), pillW(15, maxPill));
+                w = dp(170);
                 h = pillH(15) + dp(6) + dp(236);
                 break;
             case 4:
@@ -226,7 +252,7 @@ public class TasbihView extends View {
             case 12:
             case 13:
             case 14:
-                w = Math.max(dp(84), pillW(14, dp(200)));
+                w = dp(84);
                 h = pillH(14) + dp(8) + dp(RH) + dp(8) + dp(26) + dp(6) + dp(16);
                 break;
             default:
@@ -326,7 +352,7 @@ public class TasbihView extends View {
 
     private void drawRingCounter(Canvas c, float w, int i) {
         float cx = w / 2;
-        pill(c, cx, 0, 15, dp(220), i == 0 ? 0xE6202124 : 0xB0000000, Color.WHITE);
+        pill(c, cx, 15, w, i == 0 ? 0xE6202124 : 0xB0000000, Color.WHITE);
         float sc = ringScale();
         float left = cx - BMP_W * sc / 2, top = pillH(15) + dp(2);
         android.graphics.Bitmap b = ringBitmap(i);
@@ -387,7 +413,7 @@ public class TasbihView extends View {
 
     private void drawPhoto(Canvas c, float w, int i) {
         float cx = w / 2;
-        pill(c, cx, 0, 15, dp(220), 0xB0000000, Color.WHITE);
+        pill(c, cx, 15, w, 0xB0000000, Color.WHITE);
         android.graphics.Bitmap b = photoBitmap(i);
         if (b == null) return;
         float sc = photoScale(b);
@@ -477,7 +503,7 @@ public class TasbihView extends View {
     private void drawTally(Canvas c, float w, int v) {
         int[] col = TALLY[v];
         float cx = w / 2;
-        pill(c, cx, 0, 15, dp(220), 0xB0000000, Color.WHITE);
+        pill(c, cx, 15, w, 0xB0000000, Color.WHITE);
         float top = pillH(15) + dp(6);
         float bw = dp(150), bh = dp(230);
         RectF body = new RectF(cx - bw / 2, top, cx + bw / 2, top + bh);
@@ -635,7 +661,7 @@ public class TasbihView extends View {
     /** 1 — ring counter, like a finger tasbih ring. */
     private void drawRing(Canvas c, float w) {
         float cx = w / 2;
-        pill(c, cx, 0, 15, dp(220), 0xB0000000, Color.WHITE);
+        pill(c, cx, 15, w, 0xB0000000, Color.WHITE);
 
         float top = pillH(15) + dp(8);
         float bw = dp(118), bh = dp(122);
@@ -681,7 +707,7 @@ public class TasbihView extends View {
     /** 2 — green circle with a gold progress ring. */
     private void drawOrb(Canvas c, float w) {
         float cx = w / 2;
-        pill(c, cx, 0, 15, dp(220), 0xFF1B5E20, Color.WHITE);
+        pill(c, cx, 15, w, 0xFF1B5E20, Color.WHITE);
         float cy = pillH(15) + dp(8) + dp(48);
 
         float ir = dp(39);
@@ -718,7 +744,7 @@ public class TasbihView extends View {
     /** 3 — 33 beads around a circle that light up one by one. */
     private void drawBeads(Canvas c, float w) {
         float cx = w / 2;
-        pill(c, cx, 0, 16, dp(220), 0xFFFFF8E8, 0xFF3E2A12);
+        pill(c, cx, 16, w, 0xFFFFF8E8, 0xFF3E2A12);
         float cy = pillH(16) + dp(10) + dp(75);
         fillCircle(c, cx, cy, dp(75), 0xFF3E2A12, true);
 
@@ -924,7 +950,7 @@ public class TasbihView extends View {
 
     private void drawRoller(Canvas c, float w) {
         float cx = w / 2;
-        pill(c, cx, 0, 14, dp(200), 0xC0000000, Color.WHITE);
+        pill(c, cx, 14, w, 0xC0000000, Color.WHITE);
         float top = pillH(14) + dp(8);
         float rw = dp(RW), rh = dp(RH), rad = rh / 2f, corner = dp(8);
         float left = cx - rw / 2;
