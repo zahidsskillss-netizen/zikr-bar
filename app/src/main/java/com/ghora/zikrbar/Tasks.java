@@ -99,6 +99,7 @@ final class Tasks {
     }
 
     static void setDone(Context c, long id) {
+        AdManager.markPending(c);
         ArrayList<Task> list = all(c);
         for (Task t : list) if (t.id == id) t.done = true;
         save(c, list);

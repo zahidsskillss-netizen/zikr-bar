@@ -29,18 +29,6 @@ import static com.ghora.zikrbar.TasbihActivity.*;
 /** A dua category as a numbered list, and a single dua with its meaning, reference, favourite and share. */
 public class DuaListActivity extends Activity {
 
-    private long adT0 = System.currentTimeMillis();
-    private boolean adAsked;
-
-    @Override
-    public void finish() {
-        if (!adAsked && !isFinishing()) {
-            adAsked = true;
-            if (AdManager.offerOnLeave(this, adT0, () -> super.finish())) return;
-        }
-        super.finish();
-    }
-
 
     static final String EXTRA_CAT = "cat", EXTRA_DUA = "dua";
     static final int REF_GREEN = 0xFF4CAF6A, ORANGE = 0xFFF08A1C;

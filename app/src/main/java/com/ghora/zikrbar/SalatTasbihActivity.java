@@ -15,18 +15,6 @@ import android.widget.TextView;
 /** How to pray Salat al-Tasbih: the dhikr, the seven steps of one rak'a with pictures and counts, the virtue (collapsible). */
 public class SalatTasbihActivity extends Activity {
 
-    private long adT0 = System.currentTimeMillis();
-    private boolean adAsked;
-
-    @Override
-    public void finish() {
-        if (!adAsked && !isFinishing()) {
-            adAsked = true;
-            if (AdManager.offerOnLeave(this, adT0, () -> super.finish())) return;
-        }
-        super.finish();
-    }
-
 
     private Kit k;
     private LinearLayout root;

@@ -32,18 +32,6 @@ import static com.ghora.zikrbar.Kit.*;
  */
 public class AdhkarActivity extends Activity {
 
-    private long adT0 = System.currentTimeMillis();
-    private boolean adAsked;
-
-    @Override
-    public void finish() {
-        if (!adAsked && !isFinishing()) {
-            adAsked = true;
-            if (AdManager.offerOnLeave(this, adT0, () -> super.finish())) return;
-        }
-        super.finish();
-    }
-
 
     static final String EXTRA_TAB = "tab";
     /** Opens a dua list from assets/&lt;file&gt;.json with this title, instead of an adhkar category. */
@@ -553,17 +541,10 @@ public class AdhkarActivity extends Activity {
         return c;
     }
 
-    private boolean doneAdAsked;
-
-    /** After the user finishes the morning/evening list: a thank-you with a polite request, then one ad. */
+    /** Finishing the morning/evening list earns one ad later, when the user leaves the app (never inside the app). */
     private void maybeDoneAd() {
-        if (doneAdAsked || (cat != AdhkarData.MORNING && cat != AdhkarData.EVENING)) return;
-        if (AdhkarData.doneCount(left) != items.length) return;
-        doneAdAsked = true;
-        root.postDelayed(() -> {
-            if (isFinishing() || isDestroyed()) return;
-            if (AdManager.offer(this, L.t("ad_done"), () -> { })) adAsked = true;
-        }, 1400);
+        if (cat != AdhkarData.MORNING && cat != AdhkarData.EVENING) return;
+        if (AdhkarData.doneCount(left) == items.length) AdManager.markPending(this);
     }
 
     private void updateProgress() {

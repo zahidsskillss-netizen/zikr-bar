@@ -32,18 +32,6 @@ import static com.ghora.zikrbar.TasbihActivity.*;
  */
 public class SalahWordsActivity extends Activity {
 
-    private long adT0 = System.currentTimeMillis();
-    private boolean adAsked;
-
-    @Override
-    public void finish() {
-        if (!adAsked && !isFinishing()) {
-            adAsked = true;
-            if (AdManager.offerOnLeave(this, adT0, () -> super.finish())) return;
-        }
-        super.finish();
-    }
-
 
     /** Each section: title, then pairs of Arabic word and its Pashto meaning. */
     static final String[][] SECTIONS = {

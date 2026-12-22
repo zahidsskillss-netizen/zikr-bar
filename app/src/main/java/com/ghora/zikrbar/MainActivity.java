@@ -73,18 +73,27 @@ public class MainActivity extends Activity {
         }
     }
 
-    private long adT0 = System.currentTimeMillis();
     private boolean adAsked;
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        // a new visit begins after the app was away for 10 minutes or more
+        if (section == null && System.currentTimeMillis() - AdManager.lastStop > 10 * 60_000L) AdManager.sessionStart = System.currentTimeMillis();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        AdManager.lastStop = System.currentTimeMillis();
+    }
+
+    @Override
     public void finish() {
-        // an ad only when leaving after a long stay (settings page) or when leaving the app after a long visit
-        if (!adAsked && !isFinishing()) {
+        // an ad only when the user leaves the app from the home page (never while working inside it)
+        if (section == null && !adAsked && !isFinishing()) {
             adAsked = true;
-            boolean took = (section == null)
-                    ? AdManager.offerOnExit(this, () -> super.finish())
-                    : (!section.equals("morepage") && AdManager.offerOnLeave(this, adT0, () -> super.finish()));
-            if (took) return;
+            if (AdManager.offerOnExit(this, () -> super.finish())) return;
         }
         super.finish();
     }

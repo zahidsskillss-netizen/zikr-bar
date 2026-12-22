@@ -113,6 +113,6 @@ final class BottomNav {
         i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
         a.startActivity(i);
         a.overridePendingTransition(0, 0);
-        if (tab != HOME && current != HOME) { AdManager.noAd = true; a.finish(); AdManager.noAd = false; }
+        if (tab != HOME && current != HOME) a.finish();
     }
 }

@@ -31,12 +31,11 @@ final class AdManager {
     static final String INTERSTITIAL = "BP_Interstitial_Android";
     static final String REWARDED = "BP_Rewarded_Android";
 
-    static final int MAX_INTERSTITIAL_PER_DAY = 3;
-    private static final long MIN_GAP_MS = 5 * 60 * 1000L;
+    static final int MAX_INTERSTITIAL_PER_DAY = 12;
+    private static final long MIN_GAP_MS = 2 * 60 * 60 * 1000L; // after one ad, none for 2 hours
     /** staying this long on one page, or this long in the app, earns one ad when the user leaves */
-    static final long STAY_MS = 90_000L, SESSION_MS = 4 * 60_000L;
-    static boolean noAd;
-    static long sessionStart = System.currentTimeMillis();
+    static final long SESSION_MS = 2 * 60_000L;
+    static long sessionStart = System.currentTimeMillis(), lastStop = System.currentTimeMillis();
 
     private static boolean initStarted, ready, intLoaded, rewLoaded, intLoading, rewLoading;
 
@@ -114,14 +113,22 @@ final class AdManager {
         return new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
     }
 
-    private static boolean canShow(Activity a) {
-        if (!ready || !intLoaded) { loadInterstitial(); return false; }
+    /** Why no ad can be shown right now: null = it can; otherwise a short reason (for the "no ad" note). */
+    private static String why(Activity a) {
         android.content.SharedPreferences sp = Prefs.sp(a);
         String day = today();
         int n = day.equals(sp.getString("adIntDay", "")) ? sp.getInt("adIntCount", 0) : 0;
-        long last = sp.getLong("adIntLast", 0);
-        return n < MAX_INTERSTITIAL_PER_DAY && System.currentTimeMillis() - last >= MIN_GAP_MS;
+        long wait = MIN_GAP_MS - (System.currentTimeMillis() - sp.getLong("adIntLast", 0));
+        if (n >= MAX_INTERSTITIAL_PER_DAY) return L.t("ad_no_cap");
+        if (wait > 0) return L.f("ad_no_wait", L.num((int) Math.max(1, wait / 60000)));
+        if (!ready || !intLoaded) { loadInterstitial(); return L.t("ad_no_load"); }
+        return null;
     }
+
+    private static boolean canShow(Activity a) { return why(a) == null; }
+
+    /** A finished task or adhkar list: the next time the user leaves the app, an ad may show (even before 2 minutes). */
+    static void markPending(Context c) { Prefs.sp(c).edit().putBoolean("adPending", true).apply(); }
 
     private static void show(final Activity a, final Runnable after) {
         android.content.SharedPreferences sp = Prefs.sp(a);
@@ -162,18 +169,23 @@ final class AdManager {
         return true;
     }
 
-    /** Leaving a page: one ad only if the user stayed a while (about 1.5 minutes or more). */
-    static boolean offerOnLeave(Activity a, long enteredAt, Runnable after) {
-        if (noAd) { noAd = false; return false; }
-        if (System.currentTimeMillis() - enteredAt < STAY_MS) return false;
-        return offer(a, L.t("ad_msg"), after);
-    }
-
-    /** Leaving the app from the home page after a long visit. */
+    /**
+     * Leaving the app from the home page. An ad is due after 2 minutes in the app, or after a finished task / adhkar list.
+     * If it is due but cannot show (no ad loaded, or the 2-hour pause), a short note says why, so we know the system works.
+     */
     static boolean offerOnExit(Activity a, Runnable after) {
-        if (System.currentTimeMillis() - sessionStart < SESSION_MS) return false;
+        android.content.SharedPreferences sp = Prefs.sp(a);
+        boolean pending = sp.getBoolean("adPending", false);
+        boolean longVisit = System.currentTimeMillis() - sessionStart >= SESSION_MS;
+        if (!pending && !longVisit) return false;
+        String reason = why(a);
+        if (reason != null) {
+            try { Toast.makeText(a.getApplicationContext(), reason, Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
+            return false;
+        }
+        sp.edit().putBoolean("adPending", false).apply();
         sessionStart = System.currentTimeMillis();
-        return offer(a, L.t("ad_msg"), after);
+        return offer(a, L.t(pending ? "ad_done" : "ad_msg"), after);
     }
 
     // ---------------------------------------------------------------- rewarded

@@ -26,18 +26,6 @@ import static com.ghora.zikrbar.Kit.*;
  */
 public class TilawatActivity extends Activity {
 
-    private long adT0 = System.currentTimeMillis();
-    private boolean adAsked;
-
-    @Override
-    public void finish() {
-        if (!adAsked && !isFinishing()) {
-            adAsked = true;
-            if (AdManager.offerOnLeave(this, adT0, () -> super.finish())) return;
-        }
-        super.finish();
-    }
-
 
     private Kit k;
     private LinearLayout latestBox, historyBox;
