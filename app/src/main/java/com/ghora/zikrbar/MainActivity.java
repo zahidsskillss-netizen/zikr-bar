@@ -843,7 +843,6 @@ public class MainActivity extends Activity {
         tasbihZkSpinner.setOnItemSelectedListener(onSelect(pos -> {
             if (pos == Prefs.tasbihIndex(this)) return;
             Prefs.setTasbihIndex(this, pos);
-            Prefs.setCount(this, 0);
             refresh();
             refreshService();
         }));
@@ -1673,7 +1672,7 @@ public class MainActivity extends Activity {
         r1.setOrientation(LinearLayout.HORIZONTAL);
         r1.setClipChildren(false);
         r1.addView(gridMa(), gridLp());
-        r1.addView(gridCard(R.drawable.ic_lock, null, "unlock", L.t("c_unl_t"), 0xFF6C4DD0, 0xFFEDE8FB,
+        r1.addView(gridCard(R.drawable.i3_lock, null, "unlock", L.t("c_unl_t"), 0, 0xFFEDE8FB,
                 v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "unlock"))), gridLp());
         root.addView(r1, k.topMargin(14));
 
@@ -1682,16 +1681,16 @@ public class MainActivity extends Activity {
         r2.setClipChildren(false);
         r2.addView(gridCard(R.drawable.btn_icon, null, "tasbih", L.t("hm_btn"), 0, 0xFFE3F4EA,
                 v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "tasbih"))), gridLp());
-        r2.addView(gridCard(R.drawable.ic_pray, null, "words", L.t("sw_title"), 0xFFB07A0A, 0xFFFBF0D2,
+        r2.addView(gridCard(R.drawable.i3_pray, null, "words", L.t("sw_title"), 0, 0xFFFBF0D2,
                 v -> startActivity(new Intent(this, SalahWordsActivity.class))), gridLp());
         root.addView(r2, k.topMargin(14));
 
         LinearLayout r3 = new LinearLayout(this);
         r3.setOrientation(LinearLayout.HORIZONTAL);
         r3.setClipChildren(false);
-        r3.addView(gridCard(R.drawable.ic_bell, null, "reminder", L.t("c_rem_t"), 0xFFD9480F, 0xFFFFE8D6,
+        r3.addView(gridCard(R.drawable.i3_bell, null, "reminder", L.t("c_rem_t"), 0, 0xFFFFE8D6,
                 v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "reminder"))), gridLp());
-        r3.addView(gridCard(R.drawable.ic_book, null, "tilawat", L.t("tl_title"), 0xFF1F7A8C, 0xFFDDF1F5,
+        r3.addView(gridCard(R.drawable.i3_book, null, "tilawat", L.t("tl_title"), 0, 0xFFDDF1F5,
                 v -> startActivity(new Intent(this, TilawatActivity.class))), gridLp());
         root.addView(r3, k.topMargin(14));
 
@@ -1723,8 +1722,8 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(k.iconGap(iconCircle(morning ? R.drawable.ic_sun : R.drawable.ic_moon, null,
-                morning ? 0xFFE08A00 : 0xFF3F51B5, morning ? 0xFFFFF1D6 : 0xFFE6E9FA, 56), 0));
+        head.addView(k.iconGap(iconCircle(morning ? R.drawable.i3_sun : R.drawable.i3_moon, null,
+                0, morning ? 0xFFFFF1D6 : 0xFFE6E9FA, 56), 0));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
         tx.setPaddingRelative(k.dp(14), 0, 0, 0);
@@ -1790,10 +1789,10 @@ public class MainActivity extends Activity {
         c.setOnClickListener(v -> startActivity(new Intent(this, AdhkarActivity.class)));
         LinearLayout ic = new LinearLayout(this);
         ic.setOrientation(LinearLayout.HORIZONTAL);
-        ic.addView(iconCircle(R.drawable.ic_sun, null, 0xFFE08A00, 0xFFFFF1D6, 42));
+        ic.addView(iconCircle(R.drawable.i3_sun, null, 0, 0xFFFFF1D6, 46));
         View gap = new View(this);
         ic.addView(gap, new LinearLayout.LayoutParams(k.dp(6), 1));
-        ic.addView(iconCircle(R.drawable.ic_moon, null, 0xFF3F51B5, 0xFFE6E9FA, 42));
+        ic.addView(iconCircle(R.drawable.i3_moon, null, 0, 0xFFE6E9FA, 46));
         c.addView(ic);
         TextView t = k.title(L.t("hm_ma"), 15.5f, W_INK);
         t.setPadding(0, k.dp(12), 0, 0);

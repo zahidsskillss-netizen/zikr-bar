@@ -73,11 +73,13 @@ public final class Prefs {
     }
 
     static void saveList(Context c, String raw) {
+        keepOldCount(c);
         sp(c).edit().putString("list", raw).putInt("listVer", 2).putInt("index", 0).putInt("tIndex", 0).apply();
     }
 
     /** Saves the rows from the list editor (order kept; the current positions stay where they are). */
     static void setList(Context c, List<String> rows) {
+        keepOldCount(c);
         StringBuilder b = new StringBuilder();
         for (String r : rows) {
             String t = r.replace('\n', ' ').trim();
@@ -187,6 +189,7 @@ public final class Prefs {
     }
 
     static void setTasbihIndex(Context c, int i) {
+        keepOldCount(c);
         sp(c).edit().putInt("tIndex", i).apply();
     }
 
@@ -202,12 +205,26 @@ public final class Prefs {
         sp(c).edit().putInt("tTarget", t).apply();
     }
 
+    /** The count of the chosen dhikr. Every dhikr keeps its own count until it is reset by a long press. */
     static int count(Context c) {
-        return sp(c).getInt("tCount", 0);
+        keepOldCount(c);
+        return sp(c).getInt(countKey(c), 0);
     }
 
     static void setCount(Context c, int n) {
-        sp(c).edit().putInt("tCount", n).apply();
+        keepOldCount(c);
+        sp(c).edit().putInt(countKey(c), n).apply();
+    }
+
+    private static String countKey(Context c) {
+        return "n_" + Integer.toHexString(tasbihText(c).hashCode());
+    }
+
+    /** Older versions had one count for all adhkar: it goes to the dhikr that is chosen now. */
+    private static void keepOldCount(Context c) {
+        SharedPreferences p = sp(c);
+        if (!p.contains("tCount")) return;
+        p.edit().putInt(countKey(c), p.getInt("tCount", 0)).remove("tCount").apply();
     }
 
     static int posX(Context c) {

@@ -1079,11 +1079,10 @@ public class ZikrService extends Service {
         }
     }
 
-    /** Moves the floating tasbih to the next (dir 1) or previous (dir -1) dhikr and starts a new count. */
+    /** Moves the floating tasbih to the next (dir 1) or previous (dir -1) dhikr; each dhikr goes on from its own count. */
     private void nextTasbihZikr(int dir) {
         int size = Prefs.list(this).size();
         Prefs.setTasbihIndex(this, Math.floorMod(Prefs.tasbihIndex(this) + dir, size));
-        Prefs.setCount(this, 0);
         refreshTasbih();
         vibrate(30);
         Toast.makeText(this, Prefs.tasbihText(this), Toast.LENGTH_SHORT).show();

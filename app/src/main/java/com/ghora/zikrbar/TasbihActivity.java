@@ -47,7 +47,8 @@ public class TasbihActivity extends Activity {
     private Kit k;
     private List<String> list;
     private int idx;
-    private TextView dhikr, sub;
+    private FitText dhikr;
+    private TextView sub;
     private LinearLayout chips;
     private HorizontalScrollView chipScroll;
     private View counter;
@@ -80,7 +81,7 @@ public class TasbihActivity extends Activity {
 
         TextView goalT = k.title(L.t("goal_set"), 18, D_TEXT);
         goalT.setGravity(Gravity.CENTER);
-        goalT.setPadding(0, k.dp(14), 0, 0);
+        goalT.setPadding(0, k.dp(8), 0, 0);
         root.addView(goalT);
         GoalArc arc = new GoalArc(this);
         root.addView(arc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, k.dp(92)));
@@ -95,6 +96,7 @@ public class TasbihActivity extends Activity {
             pulser = cv::pulse;
         }
         root.addView(counter, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(brandStrip());
         if (space) {
             android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
             frame.addView(new SpaceBackground(this), new android.widget.FrameLayout.LayoutParams(
@@ -236,26 +238,86 @@ public class TasbihActivity extends Activity {
                 .show();
     }
 
+    // ---------------------------------------------------------------- the app's name
+    /** The name in English and Pashto, the logo and where to find it: seen in every screenshot or video of this page. */
+    private View brandStrip() {
+        LinearLayout s = new LinearLayout(this);
+        s.setOrientation(LinearLayout.HORIZONTAL);
+        s.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        s.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xF0123A28, 0xF00B2419});
+        bg.setCornerRadius(k.dp(21));
+        bg.setStroke(k.dp(1.4f), 0xFFE9C46A);
+        s.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, k.dp(42));
+        lp.setMargins(k.dp(12), k.dp(2), k.dp(12), k.dp(6));
+        s.setLayoutParams(lp);
+
+        s.addView(brandName("Zikr Yad", android.graphics.Typeface.DEFAULT_BOLD, 17), k.weight());
+
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        logo.setBackground(k.rounded(0, 8, 0));
+        logo.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        logo.setClipToOutline(true);
+        s.addView(logo, new LinearLayout.LayoutParams(k.dp(32), k.dp(32)));
+
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.HORIZONTAL);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(k.dp(9), 0, k.dp(10), 0);
+        b.setBackground(k.rounded(0xFF000000, 8, 0x66FFFFFF));
+        TextView play = fixed("\u25B6\uFE0E", 15, 0xFF63D3A0);
+        play.setPadding(0, 0, k.dp(6), 0);
+        b.addView(play);
+        LinearLayout two = new LinearLayout(this);
+        two.setOrientation(LinearLayout.VERTICAL);
+        two.addView(fixed("SEARCH ON", 7, 0xCCFFFFFF));
+        two.addView(fixed("Google Play", 13, 0xFFFFFFFF));
+        b.addView(two);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, k.dp(32));
+        bl.setMarginStart(k.dp(6));
+        s.addView(b, bl);
+
+        s.addView(brandName("ذکر یاد", k.titr, 18), k.weight());
+        return s;
+    }
+
+    private TextView brandName(String name, android.graphics.Typeface f, float dp) {
+        TextView t = fixed(name, dp, 0xFFFFE9A8);
+        t.setTypeface(f);
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    /** One line whose size does not follow the phone's font size, so the strip always fits. */
+    private TextView fixed(String s, float dp, int color) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, k.dp(dp));
+        t.setTextColor(color);
+        t.setSingleLine(true);
+        t.setIncludeFontPadding(false);
+        return t;
+    }
+
     // ---------------------------------------------------------------- dhikr card
     private View dhikrCard() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
-        c.setPadding(k.dp(18), k.dp(20), k.dp(18), k.dp(16));
+        c.setPadding(k.dp(12), k.dp(6), k.dp(12), k.dp(6));
         if (!space) {
             c.setBackground(k.glass(26));
             Theme.elev(c, k.dp(6));
         }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, k.dp(150));
-        lp.setMargins(k.dp(16), k.dp(16), k.dp(16), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, k.dp(136));
+        lp.setMargins(k.dp(16), k.dp(6), k.dp(16), 0);
         c.setLayoutParams(lp);
-        dhikr = k.arabic("", 30, D_TEXT);
-        dhikr.setLineSpacing(0, 1.2f);
-        dhikr.setMaxLines(3);
-        dhikr.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        dhikr = new FitText(this, k.dp(30), D_TEXT);
         c.addView(dhikr, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        dhikr.setGravity(Gravity.CENTER);
-        if (space) dhikr.setShadowLayer(k.dp(8), 0, 0, 0xAA000000);
+        if (space) dhikr.setShadow(k.dp(8), 0xAA000000);
         sub = k.strong("", 13, D_MUTED);
         sub.setGravity(Gravity.CENTER);
         c.addView(sub);
@@ -282,18 +344,17 @@ public class TasbihActivity extends Activity {
         chips.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < list.size(); i++) {
             final int n = i;
-            TextView t = k.arabic(list.get(i), 15, D_ACCENT);
-            t.setMaxLines(2);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            t.setPadding(k.dp(10), k.dp(6), k.dp(10), k.dp(6));
+            FitText t = new FitText(this, k.dp(17), D_ACCENT);
+            t.setText(list.get(i));
+            t.setPadding(k.dp(10), k.dp(4), k.dp(10), k.dp(4));
             t.setOnClickListener(v -> select(n, 0));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(k.dp(128), k.dp(70));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(k.dp(136), k.dp(76));
             lp.setMargins(k.dp(5), 0, k.dp(5), 0);
             chips.addView(t, lp);
         }
         chipScroll.addView(chips);
         LinearLayout.LayoutParams lp = k.matchWrap();
-        lp.setMargins(0, k.dp(14), 0, 0);
+        lp.setMargins(0, k.dp(8), 0, 0);
         chipScroll.setLayoutParams(lp);
         return chipScroll;
     }
@@ -311,17 +372,16 @@ public class TasbihActivity extends Activity {
                 cg.setCornerRadius(k.dp(22));
                 cg.setStroke(k.dp(sel ? 2.2f : 1.8f), Theme.id == Theme.NOOR ? 0xFFE3B53A : Kit.GOLD_LINE);
                 chips.getChildAt(j).setBackground(cg);
-                ((TextView) chips.getChildAt(j)).setTextColor(sel ? 0xFFFFF0B0 : (Theme.dark ? 0xFFEFFFFC : Kit.INK));
+                ((FitText) chips.getChildAt(j)).setTextColor(sel ? 0xFFFFF0B0 : (Theme.dark ? 0xFFEFFFFC : Kit.INK));
                 continue;
             }
             chips.getChildAt(j).setBackground(k.rounded(sel ? Theme.ov(0x33) : D_CARD, 20, sel ? D_GOLD : Theme.ov(0x10)));
-            ((TextView) chips.getChildAt(j)).setTextColor(sel ? D_GOLD : D_ACCENT);
+            ((FitText) chips.getChildAt(j)).setTextColor(sel ? D_GOLD : D_ACCENT);
         }
         View chip = chips.getChildAt(idx);
         chipScroll.post(() -> chipScroll.smoothScrollTo(Math.max(0, chip.getLeft() - (chipScroll.getWidth() - chip.getWidth()) / 2), 0));
         String text = list.get(idx);
         dhikr.setText(text);
-        dhikr.setTextSize(text.length() > 70 ? 19 : text.length() > 40 ? 23 : 30);
         if (dir != 0) {
             dhikr.setTranslationX(-dir * k.dp(90));
             dhikr.setAlpha(0f);
