@@ -24,7 +24,29 @@ public final class Prefs {
             + "حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ\n"
             + "رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا\n"
             + "سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ\n"
-            + "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ";
+            + "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ"
+            + "\n" + String.join("\n", new String[] {
+                "اللَّهُمَّ أَنْتَ السَّلَامُ، وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+                "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+                "سُبْحَانَ الْمَلِكِ الْقُدُّوسِ",
+                "رَبِّ الْمَلَائِكَةِ وَالرُّوحِ",
+                "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",
+                "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْجُبْنِ، وَأَعُوذُ بِكَ مِنَ الْبُخْلِ، وَأَعُوذُ بِكَ مِنْ فِتْنَةِ الدُّنْيَا وَعَذَابِ الْقَبْرِ",
+                "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِي وَيُمِيتُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+                "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ"
+            });
+
+    /** Short adhkar added later (from the post-prayer book); existing users get them once, at the end of their list. */
+    static final String[] LIST_V2 = {
+            "اللَّهُمَّ أَنْتَ السَّلَامُ، وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+            "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+            "سُبْحَانَ الْمَلِكِ الْقُدُّوسِ",
+            "رَبِّ الْمَلَائِكَةِ وَالرُّوحِ",
+            "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",
+            "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْجُبْنِ، وَأَعُوذُ بِكَ مِنَ الْبُخْلِ، وَأَعُوذُ بِكَ مِنْ فِتْنَةِ الدُّنْيَا وَعَذَابِ الْقَبْرِ",
+            "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِي وَيُمِيتُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+            "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ"
+    };
 
     static final int[] INTERVALS = {1, 5, 15, 30, 60};
     static final int[] TARGETS = {33, 99, 100, 1000, 0};
@@ -37,11 +59,21 @@ public final class Prefs {
 
     // ---- dhikr list ----
     static String rawList(Context c) {
-        return sp(c).getString("list", DEFAULT_LIST);
+        SharedPreferences p = sp(c);
+        String raw = p.getString("list", null);
+        if (raw == null) return DEFAULT_LIST;
+        if (p.getInt("listVer", 1) < 2) {
+            // one time: add the new short adhkar to the user's own list (those not there yet)
+            StringBuilder b = new StringBuilder(raw);
+            for (String x : LIST_V2) if (!raw.contains(x)) b.append('\n').append(x);
+            raw = b.toString();
+            p.edit().putString("list", raw).putInt("listVer", 2).apply();
+        }
+        return raw;
     }
 
     static void saveList(Context c, String raw) {
-        sp(c).edit().putString("list", raw).putInt("index", 0).putInt("tIndex", 0).apply();
+        sp(c).edit().putString("list", raw).putInt("listVer", 2).putInt("index", 0).putInt("tIndex", 0).apply();
     }
 
     /** Saves the rows from the list editor (order kept; the current positions stay where they are). */
@@ -53,7 +85,7 @@ public final class Prefs {
             if (b.length() > 0) b.append('\n');
             b.append(t);
         }
-        sp(c).edit().putString("list", b.toString()).apply();
+        sp(c).edit().putString("list", b.toString()).putInt("listVer", 2).apply();
     }
 
     static List<String> list(Context c) {
