@@ -4,28 +4,75 @@ import android.content.Context;
 
 import java.util.HashMap;
 
-/** All app texts in Pashto, Dari, English, Urdu and Arabic. */
+/** All app texts: Pashto, Dari, English, Urdu and Arabic are built in; 17 more languages come from assets/lang/<code>.json (English where missing). */
 final class L {
 
-    static final String[] NAMES = {"پښتو", "دری", "English", "اردو", "العربية"};
-    static final int PS = 0, FA = 1, EN = 2, UR = 3, AR = 4;
+    static final String[] NAMES = {"پښتو", "دری", "English", "اردو", "العربية",
+            "Français", "हिन्दी", "Español", "简体中文", "Português", "Русский", "Bahasa Indonesia", "Filipino", "বাংলা",
+            "Afrikaans", "Deutsch", "한국어", "Nederlands", "Bahasa Melayu", "Türkçe", "Tiếng Việt", "O‘zbekcha"};
+    static final String[] CODES = {"ps", "fa", "en", "ur", "ar",
+            "fr", "hi", "es", "zh", "pt", "ru", "id", "fil", "bn", "af", "de", "ko", "nl", "ms", "tr", "vi", "uz"};
+    static final int PS = 0, FA = 1, EN = 2, UR = 3, AR = 4, BUILT_IN = 5;
 
     static int lang = PS;
 
     private L() {}
 
+    private static HashMap<String, String> ext = new HashMap<>();
+
     static void init(Context c) {
         lang = Prefs.lang(c);
+        if (lang < 0 || lang >= CODES.length) lang = PS;
+        loadExt(c);
         Theme.load(c);
     }
 
+    /** Reads assets/lang/<code>.json for the 17 extra languages. */
+    private static void loadExt(Context c) {
+        HashMap<String, String> m = new HashMap<>();
+        if (lang >= BUILT_IN) {
+            try (java.io.InputStream in = c.getAssets().open("lang/" + CODES[lang] + ".json")) {
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                org.json.JSONObject o = new org.json.JSONObject(bo.toString("UTF-8"));
+                java.util.Iterator<String> it = o.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    m.put(k, o.getString(k));
+                }
+            } catch (Throwable ignored) { }
+        }
+        ext = m;
+    }
+
+    /** Right-to-left only for Pashto, Dari, Urdu and Arabic. */
     static boolean rtl() {
-        return lang != EN;
+        return lang == PS || lang == FA || lang == UR || lang == AR;
+    }
+
+    /** The Java locale of the app language. */
+    static java.util.Locale locale() {
+        switch (lang) {
+            case EN: return java.util.Locale.ENGLISH;
+            case PS: return new java.util.Locale("ps");
+            case FA: return new java.util.Locale("fa");
+            case UR: return new java.util.Locale("ur");
+            case AR: return new java.util.Locale("ar");
+            case 8: return java.util.Locale.SIMPLIFIED_CHINESE;
+            default: return new java.util.Locale(CODES[lang]);
+        }
     }
 
     static String t(String key) {
         String[] v = M.get(key);
-        return v == null ? key : v[lang];
+        if (v == null) return key;
+        if (lang >= BUILT_IN) {
+            String s = ext.get(key);
+            return s != null ? s : v[EN];
+        }
+        return v[lang];
     }
 
     static String f(String key, Object... args) {
@@ -35,7 +82,7 @@ final class L {
     /** A number written with this language's digits. */
     static String num(int n) {
         String s = String.valueOf(n);
-        if (lang == EN) return s;
+        if (lang == EN || lang >= BUILT_IN) return s;
         char zero = lang == AR ? '٠' : '۰';
         StringBuilder b = new StringBuilder();
         for (char ch : s.toCharArray()) b.append(ch >= '0' && ch <= '9' ? (char) (zero + (ch - '0')) : ch);
@@ -425,9 +472,20 @@ final class L {
         p("f5", "که څو ساعته ذکر ونه شي، د «فَاذْكُرُونِي أَذْكُرْكُمْ» یادونه", "اگر چند ساعت ذکر نشود، یادآوری «فَاذْكُرُونِي أَذْكُرْكُمْ»",
                 "A «فَاذْكُرُونِي أَذْكُرْكُمْ» reminder when hours pass without dhikr", "چند گھنٹے ذکر نہ ہو تو «فَاذْكُرُونِي أَذْكُرْكُمْ» کی یاد دہانی",
                 "تذكير «فَاذْكُرُونِي أَذْكُرْكُمْ» إذا مرّت ساعات دون ذكر");
-        p("f6", "پنځه ژبې: پښتو، دري، انګلیسي، اردو او عربي", "پنج زبان: پښتو، دری، انگلیسی، اردو و عربی",
-                "Five languages: Pashto, Dari, English, Urdu and Arabic", "پانچ زبانیں: پشتو، دری، انگریزی، اردو اور عربی",
-                "خمس لغات: البشتو والدرية والإنجليزية والأردية والعربية");
+        p("f6", "۲۲ ژبې: پښتو، دري، انګلیسي، اردو، عربي او نورې ډېرې", "۲۲ زبان: پښتو، دری، انگلیسی، اردو، عربی و بسیاری دیگر",
+                "22 languages: Pashto, Dari, English, Urdu, Arabic and many more", "22 زبانیں: پشتو، دری، انگریزی، اردو، عربی اور بہت سی دیگر",
+                "٢٢ لغة: البشتو والدرية والإنجليزية والأردية والعربية وغيرها الكثير");
+        p("rate_t", "ذکر یاد مو خوښ شو؟", "از ذکر یاد خوشتان آمد؟", "Enjoying Zikr Yad?", "کیا آپ کو ذکر یاد پسند آیا؟", "هل أعجبك ذكر ياد؟");
+        p("rate_m", "ستاسو ستوري او نظر نورو ته د دې اپلیکیشن په موندلو کې او موږ ته د ښه کولو کې مرسته کوي. جزاکم الله خیراً.",
+                "امتیاز و نظر شما به دیگران در یافتن این برنامه و به ما در بهتر کردن آن کمک می‌کند. جزاکم الله خیراً.",
+                "Your rating and review help other people find this app and help us improve it. Jazakum Allahu khayran.",
+                "آپ کی ریٹنگ اور رائے دوسروں کو یہ ایپ تلاش کرنے اور ہمیں اسے بہتر بنانے میں مدد دیتی ہے۔ جزاکم اللہ خیراً۔",
+                "تقييمك ورأيك يساعدان الآخرين على إيجاد هذا التطبيق ويساعداننا على تحسينه. جزاكم الله خيرًا.");
+        p("rate_hint", "د نمرې ورکولو لپاره پر ستوري کېکاږئ", "برای امتیاز دادن روی ستاره بزنید", "Tap a star to rate", "ریٹنگ کے لیے ستارے پر ٹیپ کریں", "اضغط على نجمة للتقييم");
+        p("rate_later", "اوس نه", "الان نه", "Not now", "ابھی نہیں", "ليس الآن");
+        p("rate_thanks", "مننه! د Google Play پاڼه خلاصېږي…", "ممنون! Google Play باز می‌شود…", "Thank you! Opening Google Play…", "شکریہ! Google Play کھل رہا ہے…", "شكرًا! جارٍ فتح Google Play…");
+        p("sm_morning", "سهار", "صبح", "Morning", "صبح", "الصباح");
+        p("sm_evening", "ماښام", "شام", "Evening", "شام", "المساء");
         p("privacy_t", "ستاسو محرمیت", "حریم خصوصی شما", "Your privacy", "آپ کی رازداری", "خصوصيتك");
         p("privacy", "دا پروګرام انټرنېټ نه کاروي او ستاسو هیڅ معلومات نه راټولوي او نه چېرته لېږي. ستاسو ذکرونه او شمېر یوازې ستاسو په موبایل کې ساتل کیږي.",
                 "این برنامه از انترنت استفاده نمی‌کند و هیچ معلوماتی از شما جمع یا ارسال نمی‌کند. اذکار و شمار شما فقط در گوشی خودتان نگهداری می‌شود.",

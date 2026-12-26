@@ -15,6 +15,15 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override public void onActivityStarted(Activity a) { RateManager.onStart(); }
+            @Override public void onActivityStopped(Activity a) { RateManager.onStop(a); }
+            @Override public void onActivityCreated(Activity a, Bundle b) { }
+            @Override public void onActivityResumed(Activity a) { }
+            @Override public void onActivityPaused(Activity a) { }
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
+            @Override public void onActivityDestroyed(Activity a) { }
+        });
         if (Build.VERSION.SDK_INT < 35) return;
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override

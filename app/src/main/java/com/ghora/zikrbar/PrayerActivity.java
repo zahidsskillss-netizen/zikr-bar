@@ -212,13 +212,7 @@ public class PrayerActivity extends Activity {
     }
 
     private Locale locale() {
-        switch (L.lang) {
-            case L.EN: return Locale.ENGLISH;
-            case L.AR: return new Locale("ar");
-            case L.UR: return new Locale("ur");
-            case L.FA: return new Locale("fa");
-            default: return new Locale("ps");
-        }
+        return L.locale();
     }
 
     private String hijriFor(int offset) {

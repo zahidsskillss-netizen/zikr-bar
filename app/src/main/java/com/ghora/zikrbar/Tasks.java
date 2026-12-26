@@ -315,7 +315,7 @@ final class Tasks {
 
     /** The digits of this text in the language's own digits. */
     static String nd(String s) {
-        if (L.lang == L.EN) return s;
+        if (L.lang == L.EN || L.lang >= L.BUILT_IN) return s;
         char zero = L.lang == L.AR ? '٠' : '۰';
         StringBuilder b = new StringBuilder();
         for (char ch : s.toCharArray()) b.append(ch >= '0' && ch <= '9' ? (char) (zero + (ch - '0')) : ch);
@@ -323,12 +323,7 @@ final class Tasks {
     }
 
     static Locale locale() {
-        switch (L.lang) {
-            case L.EN: return Locale.ENGLISH;
-            case L.UR: return new Locale("ur");
-            case L.AR: return new Locale("ar");
-            default: return new Locale("fa");
-        }
+        return L.lang == L.PS ? new Locale("fa") : L.locale();
     }
 
     static String day(long ms) {

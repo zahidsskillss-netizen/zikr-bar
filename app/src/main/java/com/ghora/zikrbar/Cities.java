@@ -16,7 +16,7 @@ final class Cities {
         }
 
         String name() {
-            return L.lang == L.EN ? en : ps;
+            return (L.lang == L.EN || L.lang >= L.BUILT_IN) ? en : ps;
         }
     }
 

@@ -57,12 +57,13 @@ final class DuaData {
 
     private DuaData() {}
 
-    private static final String[] LANG_KEYS = {"ps", "fa", "en", "ur", "ar"};
+    private static final String[] LANG_KEYS = L.CODES;
 
     /** The text for the app language, falling back to Pashto, English, Urdu, Arabic. */
     static String pick(JSONObject o) {
         if (o == null) return "";
         String v = o.optString(LANG_KEYS[L.lang], "");
+        if (v.isEmpty() && L.lang >= L.BUILT_IN) v = o.optString("en", "");
         if (v.isEmpty()) v = o.optString("ps", "");
         if (v.isEmpty()) v = o.optString("en", "");
         if (v.isEmpty()) v = o.optString("ur", "");

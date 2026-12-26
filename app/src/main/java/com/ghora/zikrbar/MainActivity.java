@@ -109,6 +109,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (builtThemeId != -1 && builtThemeId != Theme.id) { recreate(); return; }
         if (section == null) autoStartBar();
+        if (section == null) RateManager.maybeAsk(this);
         if (Prefs.running(this) && !Prefs.sp(this).getBoolean("healthAsked", false)) {
             Prefs.sp(this).edit().putBoolean("healthAsked", true).apply();
             startActivity(new Intent(this, HealthActivity.class));
@@ -1810,6 +1811,7 @@ public class MainActivity extends Activity {
     }
 
     private String shortName(int cat) {
+        if (L.lang >= L.BUILT_IN) return L.t(cat == AdhkarData.MORNING ? "sm_morning" : "sm_evening");
         String[] w = L.t(AdhkarData.nameKey(cat)).split(" ");
         // "د سهار اذکار" -> the time-of-day word (second word in Pashto, first in English/Arabic)
         if (L.lang == L.PS && w.length >= 2) return w[1];

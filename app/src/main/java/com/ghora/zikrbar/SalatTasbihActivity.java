@@ -25,7 +25,7 @@ public class SalatTasbihActivity extends Activity {
             case L.PS: return ps;
             case L.UR: return ur;
             case L.AR: return ar;
-            default: return fa;
+            default: return L.lang >= L.BUILT_IN ? en : fa;
         }
     }
 
