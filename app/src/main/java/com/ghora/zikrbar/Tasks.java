@@ -41,6 +41,8 @@ final class Tasks {
         String text;
         long when;
         boolean done;
+        boolean daily;
+        int dm; // minutes after midnight, for daily tasks
     }
 
     // ------------------------------------------------------------------ storage
@@ -56,6 +58,8 @@ final class Tasks {
                 t.text = o.optString("t", "");
                 t.when = o.optLong("w", 0);
                 t.done = o.optBoolean("d", false);
+                t.daily = o.optBoolean("dl", false);
+                t.dm = o.optInt("dm", 0);
                 out.add(t);
             }
         } catch (Exception ignored) {
@@ -72,6 +76,8 @@ final class Tasks {
                 o.put("t", t.text);
                 o.put("w", t.when);
                 o.put("d", t.done);
+                o.put("dl", t.daily);
+                o.put("dm", t.dm);
                 a.put(o);
             }
         } catch (Exception ignored) {
@@ -85,6 +91,10 @@ final class Tasks {
     }
 
     static Task add(Context c, String text, long when) {
+        return add(c, text, when, false);
+    }
+
+    static Task add(Context c, String text, long when, boolean daily) {
         ArrayList<Task> list = all(c);
         Task t = new Task();
         long id = System.currentTimeMillis();
@@ -92,6 +102,10 @@ final class Tasks {
         t.id = id;
         t.text = text;
         t.when = when;
+        t.daily = daily;
+        Calendar cc = Calendar.getInstance();
+        cc.setTimeInMillis(when);
+        t.dm = cc.get(Calendar.HOUR_OF_DAY) * 60 + cc.get(Calendar.MINUTE);
         list.add(t);
         save(c, list);
         schedule(c, t);
@@ -101,10 +115,20 @@ final class Tasks {
     static void setDone(Context c, long id) {
         AdManager.markPending(c);
         ArrayList<Task> list = all(c);
-        for (Task t : list) if (t.id == id) t.done = true;
+        Task next = null;
+        for (Task t : list) {
+            if (t.id != id) continue;
+            if (t.daily) {
+                // a daily task is finished for today and comes back tomorrow at its time
+                t.when = at(1, t.dm / 60, t.dm % 60);
+                t.done = false;
+                next = t;
+            } else t.done = true;
+        }
         save(c, list);
         cancelAlarm(c, id);
         cancelNotification(c, id);
+        if (next != null) schedule(c, next);
         changed();
     }
 
@@ -338,7 +362,22 @@ final class Tasks {
     static String clock(long ms) {
         Calendar t = Calendar.getInstance();
         t.setTimeInMillis(ms);
-        return nd(String.format(Locale.US, "%02d:%02d", t.get(Calendar.HOUR_OF_DAY), t.get(Calendar.MINUTE)));
+        return clock12(t.get(Calendar.HOUR_OF_DAY), t.get(Calendar.MINUTE));
+    }
+
+    /** 12-hour time with AM/PM; in Pashto and Persian the word for day or night instead. */
+    static String clock12(int hour, int minute) {
+        int h12 = hour % 12 == 0 ? 12 : hour % 12;
+        String suffix;
+        if (L.lang == L.PS) suffix = hour >= 6 && hour < 18 ? L.t("tk_dayw") : L.t("tk_nightw");
+        else if (L.lang == L.FA) suffix = hour >= 6 && hour < 18 ? "روز" : "شب";
+        else suffix = hour < 12 ? L.t("am") : L.t("pm");
+        return nd(String.format(Locale.US, "%d:%02d", h12, minute)) + " " + suffix;
+    }
+
+    /** "Tomorrow · 8:00 PM", with "every day" for a daily task. */
+    static String when(Context c, Task t) {
+        return when(c, t.when) + (t.daily ? "  ·  " + L.t("tk_daily") : "");
     }
 
     /** "Tomorrow · 08:00" */

@@ -39,6 +39,8 @@ public class TasksActivity extends Activity {
     private TextView whenLabel;
     private LinearLayout notice, listBox;
     private final Calendar pick = Calendar.getInstance();
+    private boolean daily;
+    private TextView dailyChip;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -137,20 +139,25 @@ public class TasksActivity extends Activity {
         c.addView(whenLabel, k.topMargin(12));
 
         c.addView(k.label(L.t("tk_date")));
-        c.addView(scrollRow(
+        dailyChip = chip(L.t("tk_daily"), () -> {
+            daily = !daily;
+            updateLabel();
+        });
+        c.addView(fitRow(
                 chip(L.t("tk_today"), () -> setDay(0)),
                 chip(L.t("tk_tomorrow"), () -> setDay(1)),
                 chip(L.t("tk_after"), () -> setDay(2)),
-                chip(L.t("tk_pickdate"), this::askDate)));
+                chip(L.t("tk_pickdate"), this::askDate),
+                dailyChip));
 
         c.addView(k.label(L.t("tk_time")));
-        c.addView(scrollRow(
-                chip(Tasks.nd("08:00"), () -> setTime(8, 0)),
-                chip(Tasks.nd("12:00"), () -> setTime(12, 0)),
-                chip(Tasks.nd("16:00"), () -> setTime(16, 0)),
-                chip(Tasks.nd("20:00"), () -> setTime(20, 0)),
+        c.addView(fitRow(
+                chip(Tasks.clock12(8, 0), () -> setTime(8, 0)),
+                chip(Tasks.clock12(12, 0), () -> setTime(12, 0)),
+                chip(Tasks.clock12(16, 0), () -> setTime(16, 0)),
+                chip(Tasks.clock12(20, 0), () -> setTime(20, 0)),
                 chip(L.t("tk_picktime"), this::askTime)));
-        LinearLayout rel = scrollRow(
+        LinearLayout rel = fitRow(
                 chip(L.f("tk_plus_min", L.num(10)), () -> setIn(10)),
                 chip(L.f("tk_plus_min", L.num(30)), () -> setIn(30)),
                 chip(L.f("tk_plus_h", L.num(1)), () -> setIn(60)),
@@ -167,7 +174,12 @@ public class TasksActivity extends Activity {
     private void updateLabel() {
         long ms = pick.getTimeInMillis();
         boolean past = ms <= System.currentTimeMillis();
-        whenLabel.setText("⏰   " + Tasks.when(this, ms));
+        whenLabel.setText("⏰   " + Tasks.when(this, ms) + (daily ? "  ·  " + L.t("tk_daily") : ""));
+        if (dailyChip != null) {
+            dailyChip.setBackground(new RippleDrawable(ColorStateList.valueOf(0x301B5E20),
+                    daily ? k.rounded(0xFF1B5E20, 14, 0xFF1B5E20) : k.rounded(SOFT, 14, LINE), null));
+            dailyChip.setTextColor(daily ? 0xFFFFFFFF : INK);
+        }
         whenLabel.setTextColor(past ? 0xFFE5484D : GREEN);
     }
 
@@ -202,7 +214,7 @@ public class TasksActivity extends Activity {
 
     private void askTime() {
         new TimePickerDialog(this, (view, h, m) -> setTime(h, m),
-                pick.get(Calendar.HOUR_OF_DAY), pick.get(Calendar.MINUTE), true).show();
+                pick.get(Calendar.HOUR_OF_DAY), pick.get(Calendar.MINUTE), false).show();
     }
 
     /** Date first, then time. */
@@ -219,7 +231,7 @@ public class TasksActivity extends Activity {
                 r.set(Calendar.SECOND, 0);
                 r.set(Calendar.MILLISECOND, 0);
                 done.on(r.getTimeInMillis());
-            }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show();
+            }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), false).show();
         }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
     }
 
@@ -232,6 +244,7 @@ public class TasksActivity extends Activity {
             return;
         }
         long ms = pick.getTimeInMillis();
+        if (daily && ms <= System.currentTimeMillis() + 20_000L) ms += 86_400_000L; // today's time has passed: start tomorrow
         if (ms <= System.currentTimeMillis() + 20_000L) {
             Toast.makeText(this, L.t("tk_past"), Toast.LENGTH_LONG).show();
             return;
@@ -240,9 +253,10 @@ public class TasksActivity extends Activity {
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9);
         }
-        Tasks.add(this, text, ms);
+        Tasks.add(this, text, ms, daily);
         input.setText("");
-        Toast.makeText(this, L.t("tk_saved") + "\n" + Tasks.when(this, ms), Toast.LENGTH_LONG).show();
+        Toast.makeText(this, L.t("tk_saved") + "\n" + Tasks.when(this, ms) + (daily ? "  ·  " + L.t("tk_daily") : ""), Toast.LENGTH_LONG).show();
+        daily = false;
         pick.setTimeInMillis(Tasks.in(60));
         pick.set(Calendar.MINUTE, 0);
         updateLabel();
@@ -272,13 +286,31 @@ public class TasksActivity extends Activity {
     // ================= pieces =================
 
     private TextView chip(String s, Runnable r) {
-        TextView t = k.strong(s, 13.5f, INK);
+        TextView t = k.strong(s, 12f, INK);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(k.dp(14), k.dp(8), k.dp(14), k.dp(10));
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x301B5E20), k.rounded(SOFT, 16, LINE), null));
+        t.setSingleLine(true);
+        t.setPadding(k.dp(8), k.dp(6), k.dp(8), k.dp(7));
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x301B5E20), k.rounded(SOFT, 14, LINE), null));
         t.setClickable(true);
         t.setOnClickListener(v -> r.run());
         return t;
+    }
+
+    /** All chips in one line, sharing the width (never scrolling). */
+    private LinearLayout fitRow(View... chips) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < chips.length; i++) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) p.setMarginStart(k.dp(5));
+            if (chips[i] instanceof TextView) {
+                TextView tv = (TextView) chips[i];
+                tv.setTextSize(chips.length >= 5 ? 11f : 11.5f);
+                tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            }
+            row.addView(chips[i], p);
+        }
+        return row;
     }
 
     private LinearLayout scrollRow(View... chips) {
@@ -373,7 +405,7 @@ public class TasksActivity extends Activity {
         TextView tx = k.title(t.text, 16.5f, INK);
         tx.setLineSpacing(0, 1.2f);
         r.addView(tx);
-        TextView when = k.strong("⏰  " + Tasks.when(this, t.when) + (overdue ? "   ·   " + L.t("tk_overdue") : ""), 13.5f,
+        TextView when = k.strong("⏰  " + Tasks.when(this, t) + (overdue ? "   ·   " + L.t("tk_overdue") : ""), 13.5f,
                 overdue ? 0xFFE5484D : GREEN);
         when.setPadding(0, k.dp(6), 0, k.dp(10));
         r.addView(when);

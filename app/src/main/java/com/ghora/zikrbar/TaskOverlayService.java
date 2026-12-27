@@ -218,7 +218,7 @@ public class TaskOverlayService extends Service {
         tx.setOrientation(LinearLayout.VERTICAL);
         tx.setPadding(dp(12), 0, dp(12), 0);
         tx.addView(k.title(L.t("tk_notif"), 13, GOLD));
-        tx.addView(k.text(Tasks.when(this, t.when), 14.5f, 0xFFC9D6FF));
+        tx.addView(k.text(Tasks.when(this, t), 14.5f, 0xFFC9D6FF));
         top.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (total > 1) {
             TextView cnt = k.strong(L.num(1) + "/" + L.num(total), 13, 0xFF2B1C02);
