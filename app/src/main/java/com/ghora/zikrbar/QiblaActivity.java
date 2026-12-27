@@ -40,7 +40,7 @@ public class QiblaActivity extends Activity implements SensorEventListener {
     private TextView place, angle, dist, status, help;
     private SensorManager sm;
     private Sensor rot, acc, mag;
-    private final float[] R = new float[9], R2 = new float[9], ori = new float[3];
+    private final float[] rm = new float[9], R2 = new float[9], ori = new float[3];
     private final float[] gravity = new float[3], geo = new float[3];
     private boolean haveG, haveM, useRot;
     private double lat, lng, qibla, declination;
@@ -230,7 +230,7 @@ public class QiblaActivity extends Activity implements SensorEventListener {
     public void onSensorChanged(SensorEvent e) {
         boolean ok = false;
         if (e.sensor.getType() == Sensor.TYPE_ROTATION_VECTOR) {
-            SensorManager.getRotationMatrixFromVector(R, e.values);
+            SensorManager.getRotationMatrixFromVector(rm, e.values);
             ok = true;
         } else if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
             System.arraycopy(e.values, 0, gravity, 0, 3);
@@ -239,13 +239,13 @@ public class QiblaActivity extends Activity implements SensorEventListener {
             System.arraycopy(e.values, 0, geo, 0, 3);
             haveM = true;
         }
-        if (!useRot && haveG && haveM) ok = SensorManager.getRotationMatrix(R, null, gravity, geo);
+        if (!useRot && haveG && haveM) ok = SensorManager.getRotationMatrix(rm, null, gravity, geo);
         if (!ok) return;
         // Flat phone: use as is. Upright phone (camera-style hold): remap so the azimuth is that of the back of the phone.
-        float[] m = R;
-        float pitchProbe = (float) Math.abs(Math.asin(Math.max(-1f, Math.min(1f, -R[7]))));
+        float[] m = rm;
+        float pitchProbe = (float) Math.abs(Math.asin(Math.max(-1f, Math.min(1f, -rm[7]))));
         if (pitchProbe > 1.0f) {
-            SensorManager.remapCoordinateSystem(R, SensorManager.AXIS_X, SensorManager.AXIS_Z, R2);
+            SensorManager.remapCoordinateSystem(rm, SensorManager.AXIS_X, SensorManager.AXIS_Z, R2);
             m = R2;
         }
         SensorManager.getOrientation(m, ori);
