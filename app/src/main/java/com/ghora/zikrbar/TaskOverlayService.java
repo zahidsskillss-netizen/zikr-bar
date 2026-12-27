@@ -117,7 +117,40 @@ public class TaskOverlayService extends Service {
         stopSelf();
     }
 
+    private android.media.MediaPlayer player;
+
+    /** The alarm tune, once only (never repeated). */
+    private void playSound() {
+        stopSound();
+        try {
+            android.media.MediaPlayer mp = android.media.MediaPlayer.create(this, R.raw.task_alarm,
+                    new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+                    ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).generateAudioSessionId());
+            if (mp == null) return;
+            mp.setLooping(false);
+            mp.setOnCompletionListener(m -> {
+                m.release();
+                if (player == m) player = null;
+            });
+            player = mp;
+            mp.start();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private void stopSound() {
+        if (player == null) return;
+        try {
+            player.stop();
+            player.release();
+        } catch (RuntimeException ignored) {
+        }
+        player = null;
+    }
+
     private void removeCard() {
+        stopSound();
         handler.removeCallbacksAndMessages(null);
         for (Animator a : loops) a.cancel();
         loops.clear();
@@ -268,6 +301,7 @@ public class TaskOverlayService extends Service {
         shownId = t.id;
         shownTotal = total;
         buzz();
+        playSound();
 
         b.post(() -> {
             if (body != b) return;

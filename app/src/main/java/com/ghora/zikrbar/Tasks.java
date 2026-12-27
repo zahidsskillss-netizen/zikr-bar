@@ -31,7 +31,8 @@ final class Tasks {
     static final String ACTION_DONE = "com.ghora.zikrbar.TASK_DONE";
     static final String ACTION_SNOOZE = "com.ghora.zikrbar.TASK_SNOOZE";
     static final String EXTRA_ID = "id";
-    static final String CHANNEL = "tasks_due";
+    static final String CHANNEL = "tasks_sound";
+    static final String CHANNEL_QUIET = "tasks_due";
     private static final String KEY = "tasks";
 
     private Tasks() {}
@@ -268,28 +269,42 @@ final class Tasks {
         if (nm != null) nm.cancel(nid(id));
     }
 
+    static Uri soundUri(Context c) {
+        return Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.task_alarm);
+    }
+
     @android.annotation.TargetApi(26)
-    private static void channel(NotificationManager nm) {
+    private static void channel(Context c, NotificationManager nm) {
         NotificationChannel ch = new NotificationChannel(CHANNEL, L.t("tk_notif"), NotificationManager.IMPORTANCE_HIGH);
         ch.setShowBadge(true);
         ch.enableVibration(true);
+        ch.setSound(soundUri(c), new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
         nm.createNotificationChannel(ch);
+        // the same message without sound, for when the on-screen card plays the sound itself
+        NotificationChannel q = new NotificationChannel(CHANNEL_QUIET, L.t("tk_notif"), NotificationManager.IMPORTANCE_HIGH);
+        q.setShowBadge(true);
+        q.setSound(null, null);
+        nm.createNotificationChannel(q);
     }
 
     /** The message for a ringing task, with "done" and "+10 min" buttons. {@code t} may be null (generic message). */
     static Notification build(Context c, Task t) {
         L.init(c);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= 26 && nm != null) channel(nm);
+        if (Build.VERSION.SDK_INT >= 26 && nm != null) channel(c, nm);
         Intent open = new Intent(c, TasksActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, 7001, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder b = Ui.notif(c, CHANNEL, false)
+        boolean quiet = TaskOverlayService.live != null;
+        Notification.Builder b = Ui.notif(c, quiet ? CHANNEL_QUIET : CHANNEL, false)
                 .setSmallIcon(Icon.createWithBitmap(Ui.allahIcon(c)))
                 .setContentTitle(L.t("tk_notif"))
                 .setColor(0xFF1B5E20)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(pi);
+        if (Build.VERSION.SDK_INT < 26 && !quiet) b.setSound(soundUri(c));
         if (t != null) {
             b.setContentText(t.text).setStyle(new Notification.BigTextStyle().bigText(t.text));
             b.addAction(new Notification.Action.Builder(Icon.createWithBitmap(Ui.allahIcon(c)), L.t("tk_done"), action(c, ACTION_DONE, t.id)).build());
