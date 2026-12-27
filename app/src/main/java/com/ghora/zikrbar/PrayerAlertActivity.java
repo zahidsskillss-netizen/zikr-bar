@@ -51,7 +51,12 @@ public class PrayerAlertActivity extends Activity {
         prayer = getIntent().getIntExtra(EXTRA_PRAYER, PrayTimes.FAJR);
         scroll = new ScrollView(this);
         setContentView(scroll);
-        build();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        build(); // the time may have been changed on the adhan page
     }
 
     private void build() {
@@ -123,8 +128,12 @@ public class PrayerAlertActivity extends Activity {
         at.setBackground(new RippleDrawable(ColorStateList.valueOf(Theme.ov(0x30)), k.glass(18), null));
         TextView atL = k.strong(L.t("pa_at"), 16, D_TEXT);
         at.addView(atL, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        at.addView(k.strong(offsetText(PrayTimes.alertOffset(this, prayer)), 15, D_ACCENT));
-        at.setOnClickListener(v -> pickOffset());
+        boolean adhan = PrayTimes.isAdhan(mode); // the time of an adhan is set on the adhan page (start of time or before the jamaat)
+        at.addView(k.strong(adhan ? AdhanActivity.adhanClock(this, prayer) : offsetText(PrayTimes.alertOffset(this, prayer)), 15, D_ACCENT));
+        at.setOnClickListener(v -> {
+            if (adhan) startActivity(new Intent(this, AdhanActivity.class));
+            else pickOffset();
+        });
         LinearLayout.LayoutParams ap = k.matchWrap();
         ap.setMargins(k.dp(14), k.dp(14), k.dp(14), 0);
         root.addView(at, ap);
@@ -202,18 +211,14 @@ public class PrayerAlertActivity extends Activity {
     }
 
     private void pickOffset() {
-        // an adhan can be at the prayer time or after it, never before
-        int first = 0;
-        if (PrayTimes.isAdhan(PrayTimes.alertMode(this, prayer))) while (OFFSETS[first] < 0) first++;
-        final int from = first;
-        String[] items = new String[OFFSETS.length - from];
+        String[] items = new String[OFFSETS.length];
         int sel = 0;
         for (int i = 0; i < items.length; i++) {
-            items[i] = offsetText(OFFSETS[from + i]);
-            if (OFFSETS[from + i] == PrayTimes.alertOffset(this, prayer)) sel = i;
+            items[i] = offsetText(OFFSETS[i]);
+            if (OFFSETS[i] == PrayTimes.alertOffset(this, prayer)) sel = i;
         }
         new android.app.AlertDialog.Builder(this).setTitle(L.t("pa_at")).setSingleChoiceItems(items, sel, (d, i) -> {
-            PrayTimes.setAlertOffset(this, prayer, OFFSETS[from + i]);
+            PrayTimes.setAlertOffset(this, prayer, OFFSETS[i]);
             PrayerAlarm.schedule(this);
             d.dismiss();
             build();
