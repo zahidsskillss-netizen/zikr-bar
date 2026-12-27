@@ -184,6 +184,32 @@ public class PrayerActivity extends Activity {
             }
         }
 
+        // automatic adhan
+        StringBuilder on = new StringBuilder();
+        for (int p : PrayTimes.FIVE) {
+            if (!PrayTimes.isAdhan(PrayTimes.alertMode(this, p))) continue;
+            if (on.length() > 0) on.append(L.rtl() ? "، " : ", ");
+            on.append(L.t(PrayTimes.KEYS[p]));
+        }
+        LinearLayout ad = k.row();
+        ad.setPadding(k.dp(16), k.dp(12), k.dp(16), k.dp(12));
+        ad.setBackground(new RippleDrawable(ColorStateList.valueOf(Theme.ov(0x30)), k.glass(22), null));
+        TextView mosque = icon("\uD83D\uDD4C", null);
+        ad.addView(mosque);
+        LinearLayout at = new LinearLayout(this);
+        at.setOrientation(LinearLayout.VERTICAL);
+        at.setPadding(k.dp(10), 0, k.dp(10), 0);
+        at.addView(k.title(L.t("ad_title"), 17, D_GOLD));
+        TextView as = k.text(on.length() == 0 ? L.t("ad_sub") : L.f("ad_on", on), 13, D_MUTED);
+        as.setPadding(0, k.dp(3), 0, 0);
+        at.addView(as);
+        ad.addView(at, k.weight());
+        ad.addView(k.chevron());
+        ad.setOnClickListener(v -> startActivity(new Intent(this, AdhanActivity.class)));
+        LinearLayout.LayoutParams adp = k.matchWrap();
+        adp.setMargins(k.dp(14), k.dp(14), k.dp(14), 0);
+        root.addView(ad, adp);
+
         TextView words = k.button("\uD83D\uDCD6\u2003" + L.t("sw_title"), false, v -> startActivity(new Intent(this, SalahWordsActivity.class)));
         LinearLayout.LayoutParams wp = k.matchWrap();
         wp.setMargins(k.dp(24), k.dp(20), k.dp(24), 0);

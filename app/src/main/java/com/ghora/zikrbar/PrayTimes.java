@@ -73,8 +73,38 @@ final class PrayTimes {
         return sp(c).getInt("hijri", 0);
     }
 
-    /** How each prayer alerts: none, vibration, silent message, phone sound, long beep, own sound file. */
-    static final int A_NONE = 0, A_VIBRATE = 1, A_SILENT = 2, A_DEFAULT = 3, A_BEEP = 4, A_CUSTOM = 5;
+    /** The five daily prayers (without sunrise). */
+    static final int[] FIVE = {FAJR, DHUHR, ASR, MAGHRIB, ISHA};
+
+    /** How each prayer alerts: none, vibration, silent message, phone sound, long beep, own sound file, short or full adhan. */
+    static final int A_NONE = 0, A_VIBRATE = 1, A_SILENT = 2, A_DEFAULT = 3, A_BEEP = 4, A_CUSTOM = 5, A_SHORT = 6, A_FULL = 7;
+
+    /** The adhan recordings that come with the app. */
+    static final int VOICES = 3;
+    private static final int[] SHORT = {R.raw.adhan1_short, R.raw.adhan2_short, R.raw.adhan3_short};
+    private static final int[] FULL = {R.raw.adhan1_full, R.raw.adhan2_full, R.raw.adhan3_full};
+
+    static boolean isAdhan(int mode) {
+        return mode == A_SHORT || mode == A_FULL;
+    }
+
+    static int voice(Context c, int prayer) {
+        return Math.max(0, Math.min(VOICES - 1, sp(c).getInt("voice_" + prayer, 0)));
+    }
+
+    static void setVoice(Context c, int prayer, int voice) {
+        sp(c).edit().putInt("voice_" + prayer, voice).apply();
+    }
+
+    static int adhanRes(Context c, int prayer, int mode) {
+        return (mode == A_FULL ? FULL : SHORT)[voice(c, prayer)];
+    }
+
+    /** Adhan on: the length used last (short at first). Off: back to the alert that was set before the adhan. */
+    static void setAdhan(Context c, int prayer, boolean on) {
+        if (on == isAdhan(alertMode(c, prayer))) return;
+        setAlertMode(c, prayer, on ? sp(c).getInt("len_" + prayer, A_SHORT) : sp(c).getInt("prev_" + prayer, A_DEFAULT));
+    }
 
     static int alertMode(Context c, int prayer) {
         SharedPreferences s = sp(c);
@@ -84,7 +114,13 @@ final class PrayTimes {
     }
 
     static void setAlertMode(Context c, int prayer, int mode) {
-        sp(c).edit().putInt("mode_" + prayer, mode).apply();
+        SharedPreferences.Editor e = sp(c).edit().putInt("mode_" + prayer, mode);
+        if (isAdhan(mode)) {
+            int old = alertMode(c, prayer);
+            if (!isAdhan(old)) e.putInt("prev_" + prayer, old);
+            e.putInt("len_" + prayer, mode);
+        }
+        e.apply();
     }
 
     static boolean alertOn(Context c, int prayer) {
@@ -95,9 +131,10 @@ final class PrayTimes {
         setAlertMode(c, prayer, on ? A_DEFAULT : A_NONE);
     }
 
-    /** Minutes before (negative) or after (positive) the prayer time when the message comes. */
+    /** Minutes before (negative) or after (positive) the prayer time when the message comes. An adhan is never early. */
     static int alertOffset(Context c, int prayer) {
-        return sp(c).getInt("off_" + prayer, 0);
+        int off = sp(c).getInt("off_" + prayer, 0);
+        return off < 0 && isAdhan(alertMode(c, prayer)) ? 0 : off;
     }
 
     static void setAlertOffset(Context c, int prayer, int min) {

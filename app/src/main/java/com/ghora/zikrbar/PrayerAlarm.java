@@ -15,7 +15,7 @@ import android.os.Build;
 
 /**
  * Sends the message for each prayer the user switched on, at the prayer time or a few minutes
- * before/after it, with the chosen alert: vibration, silent, phone sound, long beep or own sound.
+ * before/after it, with the chosen alert: vibration, silent, phone sound, long beep, own sound or adhan.
  */
 public class PrayerAlarm extends BroadcastReceiver {
 
@@ -29,7 +29,9 @@ public class PrayerAlarm extends BroadcastReceiver {
         int p = intent.getIntExtra("p", -1);
         long at = intent.getLongExtra("at", 0);
         // ignore an alarm that arrives very late (phone was off)
-        if (p >= 0 && PrayTimes.alertOn(c, p) && Math.abs(System.currentTimeMillis() - at) < 30 * 60_000L) fire(c, p);
+        if (p >= 0 && PrayTimes.alertOn(c, p) && Math.abs(System.currentTimeMillis() - at) < 30 * 60_000L) {
+            fire(c, p, System.currentTimeMillis() - at > 10 * 60_000L);
+        }
         schedule(c);
     }
 
@@ -87,9 +89,10 @@ public class PrayerAlarm extends BroadcastReceiver {
         return L.f(p == PrayTimes.SUNRISE ? "n_sunrise" : "n_prayer", name);
     }
 
-    private static void fire(Context c, int p) {
+    private static void fire(Context c, int p, boolean late) {
         int mode = PrayTimes.alertMode(c, p);
-        if (mode == PrayTimes.A_BEEP || mode == PrayTimes.A_CUSTOM) {
+        if (late && PrayTimes.isAdhan(mode)) mode = PrayTimes.A_DEFAULT; // no adhan long after its time, only the message
+        if (mode >= PrayTimes.A_BEEP) {
             try {
                 Intent s = new Intent(c, AdhanService.class).putExtra("p", p);
                 if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s);

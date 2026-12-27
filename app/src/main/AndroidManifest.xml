@@ -78,6 +78,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".AdhanActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".PrayerAlertActivity"
             android:exported="false" />
 
