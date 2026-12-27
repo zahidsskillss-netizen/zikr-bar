@@ -10,8 +10,8 @@ android {
         applicationId 'com.ghora.zikrbar'
         minSdk 23
         targetSdk 36
-        versionCode 102
-        versionName '4.25.1'
+        versionCode 103
+        versionName '4.26.0'
         // phones are ARM; leaving out the emulator (x86) libraries makes the app much smaller
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }

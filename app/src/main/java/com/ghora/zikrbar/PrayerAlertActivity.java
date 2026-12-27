@@ -6,7 +6,6 @@ import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
@@ -31,8 +30,11 @@ import static com.ghora.zikrbar.TasbihActivity.*;
 public class PrayerAlertActivity extends Activity {
 
     static final String EXTRA_PRAYER = "prayer";
-    static final String[] MODE_KEYS = {"pa_none", "pa_vibrate", "pa_silent", "pa_default", "pa_beep", "pa_custom"};
-    static final String[] MODE_ICONS = {"🚫", "📳", "🔕", "🔔", "📢", "🎵"};
+    static final String[] MODE_KEYS = {"pa_none", "pa_vibrate", "pa_silent", "pa_default", "pa_beep", "pa_custom", "ad_short", "ad_full"};
+    static final String[] MODE_ICONS = {"🚫", "📳", "🔕", "🔔", "📢", "🎵", "🕌", "🕌"};
+    /** The order on the page: the adhans come right after the phone's sound. */
+    private static final int[] ORDER = {PrayTimes.A_NONE, PrayTimes.A_VIBRATE, PrayTimes.A_SILENT, PrayTimes.A_DEFAULT,
+            PrayTimes.A_SHORT, PrayTimes.A_FULL, PrayTimes.A_BEEP, PrayTimes.A_CUSTOM};
     static final int[] OFFSETS = {-30, -20, -15, -10, -6, -5, -3, 0, 3, 5, 10, 15};
     private static final int PICK_SOUND = 41;
 
@@ -83,7 +85,8 @@ public class PrayerAlertActivity extends Activity {
         lp.setMargins(k.dp(14), k.dp(16), k.dp(14), 0);
         root.addView(list, lp);
         int mode = PrayTimes.alertMode(this, prayer);
-        for (int m = 0; m < MODE_KEYS.length; m++) {
+        for (int m : ORDER) {
+            if (prayer == PrayTimes.SUNRISE && PrayTimes.isAdhan(m)) continue; // there is no adhan at sunrise
             final int mm = m;
             LinearLayout r = k.row();
             r.setPadding(k.dp(16), k.dp(12), k.dp(16), k.dp(12));
@@ -106,6 +109,12 @@ public class PrayerAlertActivity extends Activity {
             if (m == mode) r.addView(k.title("✓", 22, 0xFF4F9DFF));
             r.setOnClickListener(v -> choose(mm));
             list.addView(r);
+        }
+        if (PrayTimes.isAdhan(mode)) {
+            LinearLayout voices = AdhanActivity.voices(this, k, prayer, this::build);
+            LinearLayout.LayoutParams vp = k.matchWrap();
+            vp.setMargins(k.dp(14), k.dp(12), k.dp(14), 0);
+            root.addView(voices, vp);
         }
 
         // notify at
@@ -193,14 +202,18 @@ public class PrayerAlertActivity extends Activity {
     }
 
     private void pickOffset() {
-        String[] items = new String[OFFSETS.length];
+        // an adhan can be at the prayer time or after it, never before
+        int first = 0;
+        if (PrayTimes.isAdhan(PrayTimes.alertMode(this, prayer))) while (OFFSETS[first] < 0) first++;
+        final int from = first;
+        String[] items = new String[OFFSETS.length - from];
         int sel = 0;
-        for (int i = 0; i < OFFSETS.length; i++) {
-            items[i] = offsetText(OFFSETS[i]);
-            if (OFFSETS[i] == PrayTimes.alertOffset(this, prayer)) sel = i;
+        for (int i = 0; i < items.length; i++) {
+            items[i] = offsetText(OFFSETS[from + i]);
+            if (OFFSETS[from + i] == PrayTimes.alertOffset(this, prayer)) sel = i;
         }
         new android.app.AlertDialog.Builder(this).setTitle(L.t("pa_at")).setSingleChoiceItems(items, sel, (d, i) -> {
-            PrayTimes.setAlertOffset(this, prayer, OFFSETS[i]);
+            PrayTimes.setAlertOffset(this, prayer, OFFSETS[from + i]);
             PrayerAlarm.schedule(this);
             d.dismiss();
             build();
@@ -222,10 +235,8 @@ public class PrayerAlertActivity extends Activity {
     }
 
     private void test(int mode) {
-        if (mode == PrayTimes.A_BEEP || mode == PrayTimes.A_CUSTOM) {
-            Intent s = new Intent(this, AdhanService.class).putExtra("p", prayer).putExtra("mode", mode).putExtra("test", true);
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(s);
-            else startService(s);
+        if (mode >= PrayTimes.A_BEEP) {
+            AdhanActivity.startTest(this, prayer, mode);
         } else {
             PrayerAlarm.show(this, prayer, mode);
         }

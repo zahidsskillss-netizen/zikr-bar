@@ -9,14 +9,16 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.os.IBinder;
 
 import java.io.File;
 
-/** Plays the long beep or the user's own sound for a prayer, with a message that has a Stop button. */
+/** Plays the short or full adhan, the long beep or the user's own sound for a prayer, with a message that has a Stop button. */
 public class AdhanService extends Service {
 
     static final String ACTION_STOP = "com.ghora.zikrbar.STOP_ADHAN";
@@ -25,6 +27,21 @@ public class AdhanService extends Service {
     private MediaPlayer player;
     private int prayer = -1;
     private boolean testing;
+
+    /** The prayer whose sound is being tried out in the app now, or -1; the open settings page listens for changes. */
+    static int testPrayer = -1;
+    static Runnable changed;
+
+    private static void setTest(int p) {
+        if (testPrayer == p) return;
+        testPrayer = p;
+        if (changed != null) changed.run();
+    }
+
+    /** A phone call or another app took the sound: the adhan ends and its message stays. */
+    private final AudioManager.OnAudioFocusChangeListener focus = f -> {
+        if (f == AudioManager.AUDIOFOCUS_LOSS || f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) stopAll();
+    };
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -49,14 +66,22 @@ public class AdhanService extends Service {
         } else {
             startForeground(ID, n);
         }
+        AudioManager am = getSystemService(AudioManager.class);
+        if (am != null && am.getMode() != AudioManager.MODE_NORMAL) {
+            stopAll(); // in a call: only the message
+            return START_NOT_STICKY;
+        }
         play(p, mode);
+        setTest(test && player != null ? p : -1);
         return START_NOT_STICKY;
     }
 
     private void play(int p, int mode) {
         release();
         try {
+            takeFocus();
             player = new MediaPlayer();
+            player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK); // the full adhan must not stop when the screen is off
             player.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
@@ -64,7 +89,8 @@ public class AdhanService extends Service {
             if (mode == PrayTimes.A_CUSTOM && path != null && new File(path).exists()) {
                 player.setDataSource(path);
             } else {
-                player.setDataSource(this, Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.long_beep));
+                int res = PrayTimes.isAdhan(mode) ? PrayTimes.adhanRes(this, p, mode) : R.raw.long_beep;
+                player.setDataSource(this, Uri.parse("android.resource://" + getPackageName() + "/" + res));
             }
             player.setOnCompletionListener(m -> stopAll());
             player.setOnErrorListener((m, w, e) -> {
@@ -92,6 +118,7 @@ public class AdhanService extends Service {
                 .setContentText(PrayTimes.placeName(this) + " · " + PrayTimes.clock(min, true))
                 .setColor(0xFF1B5E20)
                 .setContentIntent(PrayerAlarm.openPage(this))
+                .setDeleteIntent(stop)
                 .addAction(new Notification.Action.Builder(icon, L.t("pa_stop"), stop).build())
                 .build();
     }
@@ -102,6 +129,18 @@ public class AdhanService extends Service {
         ch.setSound(null, null);
         ch.enableVibration(false);
         nm.createNotificationChannel(ch);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void takeFocus() {
+        AudioManager am = getSystemService(AudioManager.class);
+        if (am != null) am.requestAudioFocus(focus, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void dropFocus() {
+        AudioManager am = getSystemService(AudioManager.class);
+        if (am != null) am.abandonAudioFocus(focus);
     }
 
     private void release() {
@@ -118,6 +157,8 @@ public class AdhanService extends Service {
     /** Stops the sound; for a real prayer alert a quiet message stays in the notification list. */
     private void stopAll() {
         release();
+        dropFocus();
+        setTest(-1);
         if (Build.VERSION.SDK_INT >= 24) {
             stopForeground(STOP_FOREGROUND_REMOVE);
         } else {
@@ -136,6 +177,8 @@ public class AdhanService extends Service {
     @Override
     public void onDestroy() {
         release();
+        dropFocus();
+        setTest(-1);
         super.onDestroy();
     }
 }
