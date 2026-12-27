@@ -63,62 +63,106 @@ public class QiblaActivity extends Activity implements SensorEventListener {
             mag = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
         }
         useRot = rot != null;
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        android.widget.ImageView bg = new android.widget.ImageView(this);
+        bg.setImageResource(R.drawable.qibla_bg);
+        bg.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        frame.addView(bg, new android.widget.FrameLayout.LayoutParams(-1, -1));
         ScrollView sv = new ScrollView(this);
-        setContentView(sv);
+        sv.setFillViewport(true);
+        frame.addView(sv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(frame);
+        getWindow().setStatusBarColor(0xFF06353A);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        root.setPadding(0, 0, 0, k.dp(28));
+        int sh = getResources().getDisplayMetrics().heightPixels;
+        root.setPadding(k.dp(16), Math.max(k.dp(40), (int) (sh * 0.075f)), k.dp(16), k.dp(24));
         sv.addView(root);
 
-        LinearLayout hd = k.row();
-        hd.setBackgroundColor(D_HEAD);
-        hd.setPadding(k.dp(8), k.dp(10), k.dp(8), k.dp(10));
         TextView back = new TextView(this);
         back.setText(L.rtl() ? "→" : "←");
-        back.setTextSize(22);
-        back.setTextColor(D_TEXT);
+        back.setTextSize(24);
+        back.setTextColor(0xFFFFF0B8);
         back.setGravity(Gravity.CENTER);
         back.setOnClickListener(v -> finish());
-        hd.addView(back, new LinearLayout.LayoutParams(k.dp(44), k.dp(44)));
-        TextView t = k.title(L.t("tile_qibla"), 21, D_TEXT);
-        t.setPadding(k.dp(14), 0, k.dp(14), 0);
-        hd.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        root.addView(hd);
+        frame.addView(back, new android.widget.FrameLayout.LayoutParams(k.dp(48), k.dp(48), Gravity.TOP | Gravity.START));
 
-        place = k.title("", 18, D_TEXT);
+        TextView t = k.title(L.t("tile_qibla"), 30, 0xFFFFD86B);
+        t.setGravity(Gravity.CENTER);
+        t.setShadowLayer(k.dp(3), 0, k.dp(2), 0xAA000000);
+        t.setBackground(panel(30, true));
+        t.setPadding(k.dp(34), k.dp(14), k.dp(34), k.dp(16));
+        root.addView(t, new LinearLayout.LayoutParams(-2, -2));
+
+        place = k.strong("", 15, 0xFFFFF4D0);
         place.setGravity(Gravity.CENTER);
-        place.setPadding(k.dp(16), k.dp(16), k.dp(16), k.dp(4));
-        root.addView(place);
-        TextView use = k.strong("📍 " + L.t("q_use_loc"), 14, D_ACCENT);
-        use.setGravity(Gravity.CENTER);
-        use.setPadding(k.dp(16), k.dp(6), k.dp(16), k.dp(10));
-        use.setOnClickListener(v -> useLocation());
-        root.addView(use);
+        place.setBackground(panel(22, false));
+        place.setPadding(k.dp(18), k.dp(8), k.dp(18), k.dp(9));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+        plp.topMargin = k.dp(12);
+        place.setOnClickListener(v -> useLocation());
+        root.addView(place, plp);
 
         compass = new CompassView(this);
-        int side = Math.min(getResources().getDisplayMetrics().widthPixels - k.dp(32), k.dp(340));
+        int side = Math.min(getResources().getDisplayMetrics().widthPixels - k.dp(24), k.dp(360));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(side, side);
-        cp.gravity = Gravity.CENTER_HORIZONTAL;
+        cp.topMargin = k.dp(14);
         root.addView(compass, cp);
 
-        angle = k.title("", 20, D_GOLD);
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setGravity(Gravity.CENTER);
+        info.setBackground(panel(28, true));
+        info.setPadding(k.dp(18), k.dp(12), k.dp(18), k.dp(12));
+        angle = k.title("", 24, 0xFFFFD86B);
         angle.setGravity(Gravity.CENTER);
-        angle.setPadding(k.dp(16), k.dp(12), k.dp(16), 0);
-        root.addView(angle);
-        dist = k.text("", 14, D_MUTED);
+        angle.setShadowLayer(k.dp(2), 0, k.dp(1), 0xAA000000);
+        info.addView(angle);
+        dist = k.strong("", 14, 0xFFFFF4D0);
         dist.setGravity(Gravity.CENTER);
-        root.addView(dist);
-        status = k.strong("", 16, D_ACCENT);
+        info.addView(dist);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, -2);
+        ilp.topMargin = k.dp(14);
+        root.addView(info, ilp);
+
+        status = k.strong("", 18, 0xFFFFFFFF);
         status.setGravity(Gravity.CENTER);
-        status.setPadding(k.dp(16), k.dp(12), k.dp(16), 0);
-        root.addView(status);
-        help = k.text(L.t("q_help"), 13, D_MUTED);
-        help.setGravity(Gravity.CENTER);
-        help.setPadding(k.dp(24), k.dp(12), k.dp(24), 0);
-        root.addView(help);
+        status.setBackground(panel(30, false));
+        status.setPadding(k.dp(18), k.dp(13), k.dp(18), k.dp(14));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.topMargin = k.dp(12);
+        root.addView(status, slp);
+
+        LinearLayout hb = new LinearLayout(this);
+        hb.setOrientation(LinearLayout.HORIZONTAL);
+        hb.setGravity(Gravity.CENTER_VERTICAL);
+        hb.setBackground(panel(24, true));
+        hb.setPadding(k.dp(16), k.dp(12), k.dp(16), k.dp(12));
+        help = k.strong(L.t("q_help"), 13, 0xFFFFF4D0);
+        hb.addView(help, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView ib = k.title("i", 20, 0xFFFFD86B);
+        ib.setGravity(Gravity.CENTER);
+        ib.setBackground(k.rounded(0x00000000, 18, 0xFFFFD86B));
+        LinearLayout.LayoutParams ibl = new LinearLayout.LayoutParams(k.dp(36), k.dp(36));
+        ibl.setMarginStart(k.dp(12));
+        hb.addView(ib, ibl);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
+        hlp.topMargin = k.dp(12);
+        root.addView(hb, hlp);
 
         loadPlace();
+    }
+
+    /** A dark green panel with a gold frame, like the design reference. */
+    private android.graphics.drawable.GradientDrawable panel(float radiusDp, boolean strong) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{strong ? 0xF0146B4A : 0xE60F5A40, strong ? 0xF00A3B2B : 0xE6083A2B});
+        g.setCornerRadius(k.dp(radiusDp));
+        g.setStroke(k.dp(strong ? 3 : 2.2f), 0xFFE3B341);
+        return g;
     }
 
     private void loadPlace() {
@@ -130,7 +174,7 @@ public class QiblaActivity extends Activity implements SensorEventListener {
         } catch (RuntimeException e) {
             declination = 0;
         }
-        place.setText("📍 " + PrayTimes.placeName(this));
+        place.setText("📍 " + PrayTimes.placeName(this) + "  ·  " + L.t("q_use_loc"));
         angle.setText(L.t("q_angle").replace("%s", L.num((int) Math.round(qibla)) + "°"));
         dist.setText(L.t("q_dist").replace("%s", L.num((int) Math.round(distanceKm(lat, lng)))));
         compass.invalidate();
@@ -324,6 +368,7 @@ public class QiblaActivity extends Activity implements SensorEventListener {
 
         CompassView(Context c) {
             super(c);
+            setLayerType(LAYER_TYPE_SOFTWARE, null);
         }
 
         void setState(float azimuth, boolean al) {
@@ -332,82 +377,142 @@ public class QiblaActivity extends Activity implements SensorEventListener {
             invalidate();
         }
 
+        private void kaaba(Canvas c, float cx, float cy, float s) {
+            // glow
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new android.graphics.RadialGradient(cx, cy, s * 2.6f, new int[]{0xCCFFE9A0, 0x00FFE9A0}, null, android.graphics.Shader.TileMode.CLAMP));
+            c.drawCircle(cx, cy, s * 2.6f, p);
+            p.setShader(null);
+            Path top = new Path();
+            top.moveTo(cx - s, cy - s * 0.35f);
+            top.lineTo(cx - s * 0.7f, cy - s * 0.95f);
+            top.lineTo(cx + s * 1.0f, cy - s * 0.95f);
+            top.lineTo(cx + s, cy - s * 0.35f);
+            top.close();
+            p.setShader(new android.graphics.LinearGradient(cx, cy - s, cx, cy - s * 0.3f, 0xFF555555, 0xFF222222, android.graphics.Shader.TileMode.CLAMP));
+            c.drawPath(top, p);
+            p.setShader(new android.graphics.LinearGradient(cx - s, cy, cx + s, cy + s, 0xFF2E2E2E, 0xFF060606, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(cx - s, cy - s * 0.35f, cx + s, cy + s * 0.9f, p);
+            p.setShader(new android.graphics.LinearGradient(cx - s, 0, cx + s, 0, new int[]{0xFFF7D774, 0xFFD9A226, 0xFF9A6B10}, null, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(cx - s, cy - s * 0.05f, cx + s, cy + s * 0.2f, p);
+            c.drawRect(cx + s * 0.12f, cy + s * 0.3f, cx + s * 0.62f, cy + s * 0.9f, p);
+            p.setShader(null);
+        }
+
         @Override
         protected void onDraw(Canvas c) {
-            float w = getWidth(), cx = w / 2f, cy = getHeight() / 2f, r = w / 2f - k.dp(10);
-            // outer ring
+            float w = getWidth(), cx = w / 2f, cy = getHeight() / 2f, R = w / 2f - k.dp(6);
+            int gold = aligned ? 0xFF7DFFB0 : 0xFFFFD86B;
+            // soft ground shadow
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x33000000);
-            c.drawCircle(cx, cy, r + k.dp(6), p);
-            p.setColor(D_CARD);
-            c.drawCircle(cx, cy, r, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(k.dp(aligned ? 5 : 3));
-            p.setColor(aligned ? D_ACCENT : D_GOLD);
-            c.drawCircle(cx, cy, r, p);
+            p.setShader(new android.graphics.RadialGradient(cx, cy + R * 0.96f, R * 0.9f, 0x66000000, 0x00000000, android.graphics.Shader.TileMode.CLAMP));
+            c.drawOval(new RectF(cx - R, cy + R * 0.86f, cx + R, cy + R * 1.08f), p);
+            p.setShader(null);
+            // thick gold ring with bevel
+            p.setShader(new android.graphics.LinearGradient(cx - R, cy - R, cx + R, cy + R,
+                    new int[]{0xFFFFF3B0, 0xFFF0B83A, 0xFFC98A12, 0xFF8A5A08, 0xFFF0B83A}, null, android.graphics.Shader.TileMode.CLAMP));
+            c.drawCircle(cx, cy, R, p);
+            p.setShader(new android.graphics.LinearGradient(cx + R, cy + R, cx - R, cy - R,
+                    new int[]{0xFFFFE9A0, 0xFFC98A12, 0xFF7A4E06}, null, android.graphics.Shader.TileMode.CLAMP));
+            c.drawCircle(cx, cy, R * 0.93f, p);
+            p.setShader(null);
+            if (aligned) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(k.dp(3));
+                p.setColor(0xFF7DFFB0);
+                c.drawCircle(cx, cy, R * 0.93f, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+            float fr = R * 0.86f;
+            p.setShader(new android.graphics.RadialGradient(cx - fr * 0.25f, cy - fr * 0.3f, fr * 1.2f,
+                    new int[]{0xFF1E8A62, 0xFF0F5A40, 0xFF073626}, new float[]{0f, 0.65f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+            c.drawCircle(cx, cy, fr, p);
+            p.setShader(null);
 
-            // rotating dial: north at the top when azimuth is 0
+            // rotating dial
             c.save();
+            c.clipPath(circle(cx, cy, fr));
             c.rotate(-az, cx, cy);
-            p.setStrokeWidth(k.dp(1.5f));
-            for (int a = 0; a < 360; a += 10) {
-                boolean major = a % 90 == 0;
-                p.setColor(major ? D_TEXT : D_MUTED);
-                float len = major ? k.dp(14) : (a % 30 == 0 ? k.dp(9) : k.dp(5));
+            // faint mosque silhouette
+            p.setColor(0x18FFFFFF);
+            c.drawArc(new RectF(cx - fr * 0.42f, cy - fr * 0.1f, cx + fr * 0.42f, cy + fr * 0.74f), 180, 180, true, p);
+            c.drawRect(cx - fr * 0.42f, cy + fr * 0.32f, cx + fr * 0.42f, cy + fr * 0.8f, p);
+            c.drawRect(cx - fr * 0.62f, cy - fr * 0.2f, cx - fr * 0.54f, cy + fr * 0.8f, p);
+            c.drawRect(cx + fr * 0.54f, cy - fr * 0.2f, cx + fr * 0.62f, cy + fr * 0.8f, p);
+            p.setStyle(Paint.Style.STROKE);
+            for (int a = 0; a < 360; a += 5) {
+                boolean major = a % 90 == 0, mid = a % 30 == 0;
+                p.setColor(major ? 0xFFFFE9A0 : 0xFFE3B341);
+                p.setStrokeWidth(k.dp(major ? 2.4f : 1.4f));
+                float len = major ? k.dp(14) : (mid ? k.dp(10) : k.dp(5));
                 c.save();
                 c.rotate(a, cx, cy);
-                c.drawLine(cx, cy - r + k.dp(4), cx, cy - r + k.dp(4) + len, p);
+                c.drawLine(cx, cy - fr + k.dp(3), cx, cy - fr + k.dp(3) + len, p);
                 c.restore();
             }
             p.setStyle(Paint.Style.FILL);
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTextSize(k.dp(17));
-            p.setFakeBoldText(true);
             String[] dirs = {"N", "E", "S", "W"};
+            String[] words = {L.t("dir_n"), L.t("dir_e"), L.t("dir_s"), L.t("dir_w")};
             for (int i = 0; i < 4; i++) {
                 c.save();
                 c.rotate(i * 90, cx, cy);
-                p.setColor(i == 0 ? 0xFFFF6B5E : D_TEXT);
-                c.drawText(dirs[i], cx, cy - r + k.dp(40), p);
+                p.setFakeBoldText(true);
+                p.setTextSize(k.dp(22));
+                p.setColor(i == 0 ? 0xFFFF5B4D : 0xFFFFD86B);
+                p.setShadowLayer(k.dp(2), 0, k.dp(1), 0xAA000000);
+                c.drawText(dirs[i], cx, cy - fr + k.dp(44), p);
+                p.setShadowLayer(0, 0, 0, 0);
+                p.setFakeBoldText(false);
+                p.setTextSize(k.dp(10.5f));
+                p.setColor(0xFFFFF4D0);
+                c.drawText(words[i], cx, cy - fr + k.dp(60), p);
                 c.restore();
             }
-            p.setFakeBoldText(false);
-            // Qibla line and Kaaba marker on the dial
+            // Qibla line and Kaaba
             c.save();
             c.rotate((float) qibla, cx, cy);
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(k.dp(3));
-            p.setColor(aligned ? D_ACCENT : D_GOLD);
-            c.drawLine(cx, cy - k.dp(8), cx, cy - r + k.dp(62), p);
-            float ky = cy - r + k.dp(44), ks = k.dp(17);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(k.dp(5));
+            p.setShader(new android.graphics.LinearGradient(cx, cy, cx, cy - fr * 0.6f, 0xFF1CCB4F, 0xFF8BFF9E, android.graphics.Shader.TileMode.CLAMP));
+            c.drawLine(cx, cy - k.dp(6), cx, cy - fr * 0.52f, p);
+            p.setShader(null);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF111111);
-            c.drawRoundRect(new RectF(cx - ks, ky - ks, cx + ks, ky + ks), k.dp(3), k.dp(3), p);
-            p.setColor(D_GOLD);
-            c.drawRect(cx - ks, ky - ks * 0.35f, cx + ks, ky - ks * 0.05f, p);
+            kaaba(c, cx, cy - fr * 0.64f, k.dp(17));
             c.restore();
             c.restore();
 
-            // fixed pointer at the top: the direction the phone is facing
+            // fixed pointer: the direction the phone is facing
             Path tri = new Path();
-            tri.moveTo(cx, cy - r - k.dp(4));
-            tri.lineTo(cx - k.dp(11), cy - r - k.dp(26));
-            tri.lineTo(cx + k.dp(11), cy - r - k.dp(26));
+            tri.moveTo(cx, cy - R + k.dp(2));
+            tri.lineTo(cx - k.dp(9), cy - R + k.dp(20));
+            tri.lineTo(cx + k.dp(9), cy - R + k.dp(20));
             tri.close();
             p.setStyle(Paint.Style.FILL);
-            p.setColor(aligned ? D_ACCENT : 0xFFFFFFFF);
-            if (cy - r - k.dp(26) > 0) c.drawPath(tri, p);
-            else {
-                Path in = new Path();
-                in.moveTo(cx, cy - r + k.dp(6));
-                in.lineTo(cx - k.dp(9), cy - r + k.dp(24));
-                in.lineTo(cx + k.dp(9), cy - r + k.dp(24));
-                in.close();
-                c.drawPath(in, p);
-            }
-            // centre
-            p.setColor(aligned ? D_ACCENT : D_GOLD);
-            c.drawCircle(cx, cy, k.dp(5), p);
+            p.setColor(aligned ? 0xFF7DFFB0 : 0xFFFFFFFF);
+            p.setShadowLayer(k.dp(3), 0, k.dp(1), 0xAA000000);
+            c.drawPath(tri, p);
+            p.setShadowLayer(0, 0, 0, 0);
+            // centre hub
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF0A3B2B);
+            c.drawCircle(cx, cy, k.dp(9), p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(k.dp(3.5f));
+            p.setColor(aligned ? 0xFF7DFFB0 : 0xFF38E86B);
+            c.drawCircle(cx, cy, k.dp(8), p);
+            // glass highlight
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new android.graphics.LinearGradient(cx - fr, cy - fr, cx, cy, 0x55FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+            c.drawArc(new RectF(cx - fr, cy - fr, cx + fr, cy + fr), 200, 80, true, p);
+            p.setShader(null);
+        }
+
+        private Path circle(float cx, float cy, float r) {
+            Path pa = new Path();
+            pa.addCircle(cx, cy, r, Path.Direction.CW);
+            return pa;
         }
     }
 }

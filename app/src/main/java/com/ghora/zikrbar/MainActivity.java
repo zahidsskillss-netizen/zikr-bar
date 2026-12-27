@@ -1692,9 +1692,18 @@ public class MainActivity extends Activity {
         r3.setClipChildren(false);
         r3.addView(gridCard(R.drawable.i3_bell, null, "reminder", L.t("c_rem_t"), 0, 0xFFFFE8D6,
                 v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "reminder"))), gridLp());
-        r3.addView(gridCard(R.drawable.i3_book, null, "tilawat", L.t("tl_title"), 0, 0xFFDDF1F5,
-                v -> startActivity(new Intent(this, TilawatActivity.class))), gridLp());
+        r3.addView(gridCard(R.drawable.i3_qibla, null, "qibla", L.t("tile_qibla"), 0, 0xFFD9F2E6,
+                v -> startActivity(new Intent(this, QiblaActivity.class))), gridLp());
         root.addView(r3, k.topMargin(14));
+
+        LinearLayout r4 = new LinearLayout(this);
+        r4.setOrientation(LinearLayout.HORIZONTAL);
+        r4.setClipChildren(false);
+        r4.addView(gridCard(R.drawable.i3_book, null, "tilawat", L.t("tl_title"), 0, 0xFFDDF1F5,
+                v -> startActivity(new Intent(this, TilawatActivity.class))), gridLp());
+        r4.addView(gridCard(R.drawable.i3_tasks, null, "tasks", L.t("tk_tile"), 0, 0xFFFFF1CC,
+                v -> startActivity(new Intent(this, TasksActivity.class))), gridLp());
+        root.addView(r4, k.topMargin(14));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setClipChildren(false);
