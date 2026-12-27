@@ -137,6 +137,9 @@ public class PrayerAlarm extends BroadcastReceiver {
                 .setAutoCancel(true)
                 .setContentIntent(openPage(c));
         if (Build.VERSION.SDK_INT < 26) oldAlert(b, mode);
+        // "15 minutes to the jamaat" must not stay in the list after the jamaat has started
+        int left = jamaatIn(c, p);
+        if (left > 0 && Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(left * 60_000L);
         nm.notify(600 + p, b.build());
     }
 
