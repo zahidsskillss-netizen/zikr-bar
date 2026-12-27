@@ -131,8 +131,8 @@ public class QiblaActivity extends Activity implements SensorEventListener {
             declination = 0;
         }
         place.setText("📍 " + PrayTimes.placeName(this));
-        angle.setText(L.t("q_angle").replace("%s", L.num(Math.round(qibla)) + "°"));
-        dist.setText(L.t("q_dist").replace("%s", L.num(Math.round(distanceKm(lat, lng)))));
+        angle.setText(L.t("q_angle").replace("%s", L.num((int) Math.round(qibla)) + "°"));
+        dist.setText(L.t("q_dist").replace("%s", L.num((int) Math.round(distanceKm(lat, lng)))));
         compass.invalidate();
     }
 
