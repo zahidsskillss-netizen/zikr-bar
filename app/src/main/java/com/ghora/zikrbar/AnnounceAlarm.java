@@ -20,6 +20,11 @@ import java.util.Calendar;
  */
 public class AnnounceAlarm extends BroadcastReceiver {
 
+    private static boolean langPs(Context c) {
+        L.init(c);
+        return L.lang == L.PS;
+    }
+
     static final String ACTION = "com.ghora.zikrbar.ANNOUNCE";
     static final String EXTRA_KIND = "kind";
     static final int ASMA_AM = 1, ASMA_PM = 2, SALAH = 3, POWER = 4;
@@ -41,7 +46,7 @@ public class AnnounceAlarm extends BroadcastReceiver {
             return;
         }
         scheduleDaily(c, kind);
-        if (isOn(c, kind) && (kind != SALAH || SalahWordsActivity.learned(c) < SalahWordsActivity.total())) fire(c, kind);
+        if (isOn(c, kind) && (kind != SALAH || (langPs(c) && SalahWordsActivity.learned(c) < SalahWordsActivity.total()))) fire(c, kind);
     }
 
     // ------------------------------------------------------------------ switches (each one lives in its own section)
