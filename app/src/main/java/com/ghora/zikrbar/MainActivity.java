@@ -438,6 +438,7 @@ public class MainActivity extends Activity {
     private View featureStrip() {
         Object[][] f = {
                 {"\uD83D\uDD4C", "prayer", L.t("tile_prayer")},
+                {"\uD83E\uDDED", "qibla", L.t("tile_qibla")},
                 {"\uD83E\uDD32", "duas", L.t("tile_duas")},
                 {"\uD83D\uDCD6", "tilawat", L.t("tl_title")},
                 {"\uD83D\uDD4B", "salat", L.t("sal_t")},
@@ -1867,6 +1868,7 @@ public class MainActivity extends Activity {
         else if (id.equals("health")) startActivity(new Intent(this, HealthActivity.class));
         else if (id.equals("support")) SupportActivity.open(this);
         else if (id.equals("prayer")) startActivity(new Intent(this, PrayerActivity.class));
+        else if (id.equals("qibla")) startActivity(new Intent(this, QiblaActivity.class));
         else if (id.equals("duas")) startActivity(new Intent(this, DuaActivity.class));
         else if (id.equals("words")) startActivity(new Intent(this, SalahWordsActivity.class));
         else if (id.equals("names")) startActivity(new Intent(this, AdhkarActivity.class).putExtra(AdhkarActivity.EXTRA_TAB, AdhkarData.NAMES));
@@ -1964,6 +1966,7 @@ public class MainActivity extends Activity {
 
         Object[][] rows = {
                 {"\uD83D\uDD4C", "prayer", L.t("tile_prayer")},
+                {"\uD83E\uDDED", "qibla", L.t("tile_qibla")},
                 {"\uD83E\uDD32", "duas", L.t("tile_duas")},
                 {"\uD83D\uDCD6", "tilawat", L.t("tl_title")},
                 {"\uD83D\uDD4B", "salat", L.t("sal_t")},

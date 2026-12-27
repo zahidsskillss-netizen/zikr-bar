@@ -94,6 +94,10 @@
             android:name=".PrayerActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".QiblaActivity"
+            android:exported="false" />
+
         <service
             android:name=".ZikrService"
             android:exported="false"
