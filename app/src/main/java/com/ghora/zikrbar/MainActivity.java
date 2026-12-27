@@ -1668,7 +1668,7 @@ public class MainActivity extends Activity {
         root.addView(top, k.topMargin(6));
 
         root.addView(featureStrip(), k.topMargin(14));
-        root.addView(homeNowCard(), k.topMargin(14));
+        root.addView(virtueCard(), k.topMargin(14));
 
         LinearLayout r1 = new LinearLayout(this);
         r1.setOrientation(LinearLayout.HORIZONTAL);
@@ -1715,6 +1715,73 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, k.dp(158), 1f);
         lp.setMargins(k.dp(7), 0, k.dp(7), 0);
         return lp;
+    }
+
+    private int virtueIdx = 0;
+
+    /** The big card on top: virtues (Ikhlas, durood, repentance, ...) that change every 2 seconds, sliding in from the left. */
+    private View virtueCard() {
+        final String[][] cards = VirtueData.CARDS;
+        final LinearLayout c = whiteCard(28);
+        c.setPadding(k.dp(18), k.dp(14), k.dp(18), k.dp(16));
+        c.setClipChildren(true);
+        c.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        final LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        final TextView title = k.title("", 20, W_INK);
+        final TextView sub = k.text("", 15.5f, W_INK);
+        sub.setLineSpacing(0, 1.4f);
+        sub.setMinLines(4);
+        sub.setMaxLines(4);
+        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sub.setPadding(0, k.dp(10), 0, 0);
+        final TextView dots = k.strong("", 12, W_MUTED);
+        dots.setPadding(0, k.dp(8), 0, 0);
+        title.setTextDirection(View.TEXT_DIRECTION_RTL);
+        sub.setTextDirection(View.TEXT_DIRECTION_RTL);
+        title.setGravity(Gravity.START);
+        sub.setGravity(Gravity.START);
+        dots.setGravity(Gravity.CENTER);
+        body.addView(title);
+        body.addView(sub);
+        body.addView(dots);
+        TextView b = k.strong("ټوله ولولئ  \u2190", 16, 0xFFFFFFFF);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(0, k.dp(13), 0, k.dp(14));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), fill(W_BTN, 18), null));
+        body.addView(b, k.topMargin(12));
+        c.addView(body);
+
+        final Runnable fill = () -> {
+            String[] cd = cards[virtueIdx];
+            title.setText(cd[0]);
+            sub.setText(cd[1]);
+            StringBuilder d = new StringBuilder();
+            for (int i = 0; i < cards.length; i++) d.append(i == virtueIdx ? "\u25CF " : "\u25CB ");
+            dots.setText(d.toString().trim());
+        };
+        fill.run();
+        View.OnClickListener open = v -> startActivity(new Intent(this, VirtueActivity.class).putExtra(VirtueActivity.EXTRA_INDEX, virtueIdx));
+        c.setOnClickListener(open);
+        b.setOnClickListener(open);
+
+        c.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!c.isAttachedToWindow()) return;
+                // every 2 seconds: the card slides out to the right, the next one comes in from the left
+                final float w = c.getWidth();
+                body.animate().translationX(w).alpha(0f).setDuration(260).withEndAction(() -> {
+                    virtueIdx = (virtueIdx + 1) % cards.length;
+                    fill.run();
+                    body.setTranslationX(-w);
+                    body.animate().translationX(0f).alpha(1f).setDuration(260).start();
+                }).start();
+                c.postDelayed(this, 2000);
+            }
+        }, 2000);
+        return c;
     }
 
     /** The big card on top: this time of day's adhkar (morning or evening), with progress and a start button. */
