@@ -207,12 +207,17 @@ final class Tasks {
         PendingIntent pi = pending(c, t.id);
         am.cancel(pi);
         long when = Math.max(t.when, System.currentTimeMillis() + 1500);
-        boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+        // setAlarmClock is exact even in Doze and needs no special permission
         try {
-            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
-            else am.setWindow(AlarmManager.RTC_WAKEUP, when, 5 * 60_000L, pi);
-        } catch (SecurityException e) {
-            am.setWindow(AlarmManager.RTC_WAKEUP, when, 5 * 60_000L, pi);
+            Intent open = new Intent(c, TasksActivity.class);
+            PendingIntent show = PendingIntent.getActivity(c, 7002, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(when, show), pi);
+        } catch (RuntimeException e) {
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+            } catch (RuntimeException e2) {
+                am.setWindow(AlarmManager.RTC_WAKEUP, when, 5 * 60_000L, pi);
+            }
         }
     }
 
