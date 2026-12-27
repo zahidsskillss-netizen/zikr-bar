@@ -369,8 +369,8 @@ final class Tasks {
     static String clock12(int hour, int minute) {
         int h12 = hour % 12 == 0 ? 12 : hour % 12;
         String suffix;
-        if (L.lang == L.PS) suffix = hour >= 6 && hour < 18 ? L.t("tk_dayw") : L.t("tk_nightw");
-        else if (L.lang == L.FA) suffix = hour >= 6 && hour < 18 ? "روز" : "شب";
+        if (L.lang == L.PS) suffix = hour < 12 ? L.t("tk_dayw") : L.t("tk_nightw");
+        else if (L.lang == L.FA) suffix = hour < 12 ? "روز" : "شب";
         else suffix = hour < 12 ? L.t("am") : L.t("pm");
         return nd(String.format(Locale.US, "%d:%02d", h12, minute)) + " " + suffix;
     }
