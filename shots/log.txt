@@ -1,0 +1,357 @@
++ next
++ adb shell dumpsys alarm
++ python3 -
++ go '2026-12-28 09:00'
+++ date -d '2026-12-28 09:00 +0430' +%s
++ adb shell date @1798432200
+Mon Dec 28 09:00:00 +0430 2026
++ adb shell am broadcast -a android.intent.action.TIME_SET -n com.ghora.zikrbar/.BootReceiver
+Broadcasting: Intent { act=android.intent.action.TIME_SET flg=0x400000 cmp=com.ghora.zikrbar/.BootReceiver }
+Broadcast completed: result=0
++ sleep 3
++ fire dhuhr_expect_1345
+++ next
+++ adb shell dumpsys alarm
+++ python3 -
++ T=1798449300
++ echo 'NEXT dhuhr_expect_1345 = 1798449300'
+NEXT dhuhr_expect_1345 = 1798449300
++ head -12
++ grep -B2 -A3 PRAYER_TIME alarm.txt
+      listener=android.os.BinderProxy@e1ca94a
+    RTC_WAKEUP #28: Alarm{704d0bb type 0 origWhen 1798449300000 whenElapsed 17176974 com.ghora.zikrbar}
+      tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME
+      type=RTC_WAKEUP origWhen=2026-12-28 13:45:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+4h44m55s737ms app_standby=-3s142ms device_idle=-- battery_saver=-3s142ms tare=-3s142ms
+      whenElapsed=+4h44m55s737ms maxWhenElapsed=+4h44m55s737ms
+--
+      #4: Reason=alarm_cancelled elapsed=-3s155ms rtc=2026-12-28 09:00:01.108
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME 
+          policyWhenElapsed: requester=+4h44m55s736ms app_standby=-3s474ms device_idle=-- battery_saver=-3s474ms tare=-3s474ms
+      #5: Reason=alarm_cancelled elapsed=-3s156ms rtc=2026-12-28 09:00:01.107
++ adb shell date @1798449285
+Mon Dec 28 13:44:45 +0430 2026
++ adb shell am broadcast -a android.intent.action.TIME_SET -n com.ghora.zikrbar/.BootReceiver
+Broadcasting: Intent { act=android.intent.action.TIME_SET flg=0x400000 cmp=com.ghora.zikrbar/.BootReceiver }
+Broadcast completed: result=0
++ sleep 22
++ state 'dhuhr_expect_1345 playing'
++ echo '== dhuhr_expect_1345 playing'
+== dhuhr_expect_1345 playing
++ adb shell date
+Mon Dec 28 13:45:07 +0430 2026
++ adb shell dumpsys activity services com.ghora.zikrbar/.AdhanService
++ grep -E 'ServiceRecord|isForeground|foregroundId'
+  * ServiceRecord{a686ad1 u0 com.ghora.zikrbar/.AdhanService}
+    isForeground=true foregroundId=700 types=00000002 foregroundNoti=Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE)
++ adb shell dumpsys notification --noredact
++ grep -E 'NotificationRecord.*zikrbar|android.title=|android.text='
+    NotificationRecord(0x09c2251d: pkg=com.ghora.zikrbar user=UserHandle{0} id=700 tag=null importance=4 key=0|com.ghora.zikrbar|700|null|10192: Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE))
+                android.title=String (د ماسپښین جماعت ته ۱۵ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۲:۰۰ ماښام)
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.title=String (Configure AT Translated Set 2 keyboard)
+                android.text=String (Tap to select language and layout)
++ adb shell dumpsys audio
++ grep -iE 'state:started|USAGE_ALARM'
++ head -5
+  source:android.os.BinderProxy@722a7af -- pack: com.ghora.zikrbar -- client: android.media.AudioManager@a6f8f60com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@36f7c19 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10192 -- attr: AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null -- sdk:36
+12-28 09:15:00:071 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@a6f8f60com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@36f7c19 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+  AudioPlaybackConfiguration piid:111 deviceId:2 type:android.media.MediaPlayer u/pid:10192/4316 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:121 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x1, sampleRate=44100}
+12-28 09:15:00:093 player piid:111 new AudioAttributes:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null
+	AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_ALARM(4)
++ adb shell cmd statusbar expand-notifications
++ sleep 2
++ shot dhuhr_expect_1345_shade
++ adb exec-out screencap -p
++ adb shell cmd statusbar collapse
++ sleep 3
++ go '2026-12-28 16:00'
+++ date -d '2026-12-28 16:00 +0430' +%s
++ adb shell date @1798457400
+Mon Dec 28 16:00:00 +0430 2026
++ adb shell am broadcast -a android.intent.action.TIME_SET -n com.ghora.zikrbar/.BootReceiver
+Broadcasting: Intent { act=android.intent.action.TIME_SET flg=0x400000 cmp=com.ghora.zikrbar/.BootReceiver }
+Broadcast completed: result=0
++ sleep 3
++ fire maghrib_expect_entry_1650
+++ next
+++ adb shell dumpsys alarm
+++ python3 -
++ T=1798460400
++ echo 'NEXT maghrib_expect_entry_1650 = 1798460400'
+NEXT maghrib_expect_entry_1650 = 1798460400
++ grep -B2 -A3 PRAYER_TIME alarm.txt
++ head -12
+      operation=PendingIntent{e964ce4: PendingIntentRecord{d708bf9 com.google.android.gms/com.google.android.gms.core startService}}
+    RTC_WAKEUP #21: Alarm{dc4654d type 0 origWhen 1798460400000 whenElapsed 3108936 com.ghora.zikrbar}
+      tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME
+      type=RTC_WAKEUP origWhen=2026-12-28 16:50:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+49m56s757ms app_standby=-3s65ms device_idle=-- battery_saver=-3s65ms tare=-3s65ms
+      whenElapsed=+49m56s757ms maxWhenElapsed=+49m56s757ms
+--
+      #4: Reason=alarm_cancelled elapsed=-3s79ms rtc=2026-12-28 16:00:00.165
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME 
+          policyWhenElapsed: requester=+49m56s756ms app_standby=-3s92ms device_idle=-- battery_saver=-3s92ms tare=-3s92ms
+      #5: Reason=alarm_cancelled elapsed=-3s79ms rtc=2026-12-28 16:00:00.164
++ adb shell date @1798460385
+Mon Dec 28 16:49:45 +0430 2026
++ adb shell am broadcast -a android.intent.action.TIME_SET -n com.ghora.zikrbar/.BootReceiver
+Broadcasting: Intent { act=android.intent.action.TIME_SET flg=0x400000 cmp=com.ghora.zikrbar/.BootReceiver }
+Broadcast completed: result=0
++ sleep 22
++ state 'maghrib_expect_entry_1650 playing'
++ echo '== maghrib_expect_entry_1650 playing'
+== maghrib_expect_entry_1650 playing
++ adb shell date
+Mon Dec 28 16:50:07 +0430 2026
++ grep -E 'ServiceRecord|isForeground|foregroundId'
++ adb shell dumpsys activity services com.ghora.zikrbar/.AdhanService
+  * ServiceRecord{54207e0 u0 com.ghora.zikrbar/.AdhanService}
+    isForeground=true foregroundId=700 types=00000002 foregroundNoti=Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE)
++ adb shell dumpsys notification --noredact
++ grep -E 'NotificationRecord.*zikrbar|android.title=|android.text='
+    NotificationRecord(0x0dcd3a46: pkg=com.ghora.zikrbar user=UserHandle{0} id=2147483647 tag=ranker_group importance=4 key=0|com.ghora.zikrbar|2147483647|ranker_group|10192|ranker_group: Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x720 color=0xff1b5e20 groupKey=ranker_group vis=PRIVATE))
+    NotificationRecord(0x0417c35d: pkg=com.ghora.zikrbar user=UserHandle{0} id=700 tag=null importance=4 key=0|com.ghora.zikrbar|700|null|10192: Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE))
+                android.title=String (د ماښام جماعت ته ۱۰ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۵:۰۰ ماښام)
+    NotificationRecord(0x00123859: pkg=com.ghora.zikrbar user=UserHandle{0} id=602 tag=null importance=2 key=0|com.ghora.zikrbar|602|null|10192: Notification(channel=prayer_silent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xff1b5e20 vis=PRIVATE))
+                android.title=String (د ماسپښین جماعت ته ۱۵ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۲:۰۰ ماښام)
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.title=String (Configure AT Translated Set 2 keyboard)
+                android.text=String (Tap to select language and layout)
++ adb shell dumpsys audio
++ grep -iE 'state:started|USAGE_ALARM'
++ head -5
+  source:android.os.BinderProxy@1a50115 -- pack: com.ghora.zikrbar -- client: android.media.AudioManager@9b59090com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@3ba9d89 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10192 -- attr: AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null -- sdk:36
+12-28 09:15:00:071 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@a6f8f60com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@36f7c19 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+12-28 12:20:00:018 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@9b59090com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@3ba9d89 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+  AudioPlaybackConfiguration piid:119 deviceId:2 type:android.media.MediaPlayer u/pid:10192/4316 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:129 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x1, sampleRate=44100}
+12-28 09:15:00:093 player piid:111 new AudioAttributes:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null
++ adb shell cmd statusbar expand-notifications
++ sleep 2
++ shot maghrib_expect_entry_1650_shade
++ adb exec-out screencap -p
++ adb shell cmd statusbar collapse
++ sleep 5
++ fire isha_expect_0015
+++ next
+++ adb shell dumpsys alarm
+++ python3 -
++ T=1798487100
++ echo 'NEXT isha_expect_0015 = 1798487100'
+NEXT isha_expect_0015 = 1798487100
++ grep -B2 -A3 PRAYER_TIME alarm.txt
++ head -12
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=-1, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=1, android:broadcast.flags=8}]
+    RTC_WAKEUP #33: Alarm{2b238e type 0 origWhen 1798487100000 whenElapsed 26827260 com.ghora.zikrbar}
+      tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME
+      type=RTC_WAKEUP origWhen=2026-12-29 00:15:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+7h24m45s485ms app_standby=-14s502ms device_idle=-- battery_saver=-14s502ms tare=-14s502ms
+      whenElapsed=+7h24m45s485ms maxWhenElapsed=+7h24m45s485ms
+--
+      #4: Reason=alarm_cancelled elapsed=-29s361ms rtc=2026-12-28 16:49:45.155
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME 
+          policyWhenElapsed: requester=-14s515ms app_standby=-29s396ms device_idle=-- battery_saver=-29s396ms tare=-29s396ms
+      #5: Reason=alarm_cancelled elapsed=-29s361ms rtc=2026-12-28 16:49:45.154
++ adb shell date @1798487085
+Tue Dec 29 00:14:45 +0430 2026
++ adb shell am broadcast -a android.intent.action.TIME_SET -n com.ghora.zikrbar/.BootReceiver
+Broadcasting: Intent { act=android.intent.action.TIME_SET flg=0x400000 cmp=com.ghora.zikrbar/.BootReceiver }
+Broadcast completed: result=0
++ sleep 22
++ state 'isha_expect_0015 playing'
++ echo '== isha_expect_0015 playing'
+== isha_expect_0015 playing
++ adb shell date
+Tue Dec 29 00:15:07 +0430 2026
++ adb shell dumpsys activity services com.ghora.zikrbar/.AdhanService
++ grep -E 'ServiceRecord|isForeground|foregroundId'
+  * ServiceRecord{9618e03 u0 com.ghora.zikrbar/.AdhanService}
+    isForeground=true foregroundId=700 types=00000002 foregroundNoti=Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE)
++ adb shell dumpsys notification --noredact
++ grep -E 'NotificationRecord.*zikrbar|android.title=|android.text='
+    NotificationRecord(0x0dcd3a46: pkg=com.ghora.zikrbar user=UserHandle{0} id=2147483647 tag=ranker_group importance=4 key=0|com.ghora.zikrbar|2147483647|ranker_group|10192|ranker_group: Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x720 color=0xff1b5e20 groupKey=ranker_group vis=PRIVATE))
+    NotificationRecord(0x0ee12674: pkg=com.ghora.zikrbar user=UserHandle{0} id=700 tag=null importance=4 key=0|com.ghora.zikrbar|700|null|10192: Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE))
+                android.title=String (د ماخستن جماعت ته ۵ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۱۲:۲۰ سهار)
+    NotificationRecord(0x07156099: pkg=com.ghora.zikrbar user=UserHandle{0} id=604 tag=null importance=2 key=0|com.ghora.zikrbar|604|null|10192: Notification(channel=prayer_silent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xff1b5e20 vis=PRIVATE))
+                android.title=String (د ماښام جماعت ته ۹ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۵:۰۰ ماښام)
+    NotificationRecord(0x00123859: pkg=com.ghora.zikrbar user=UserHandle{0} id=602 tag=null importance=2 key=0|com.ghora.zikrbar|602|null|10192: Notification(channel=prayer_silent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xff1b5e20 vis=PRIVATE))
+                android.title=String (د ماسپښین جماعت ته ۱۵ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۲:۰۰ ماښام)
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.title=String (Configure AT Translated Set 2 keyboard)
+                android.text=String (Tap to select language and layout)
++ adb shell dumpsys audio
++ head -5
++ grep -iE 'state:started|USAGE_ALARM'
+  source:android.os.BinderProxy@b526d55 -- pack: com.ghora.zikrbar -- client: android.media.AudioManager@8399bfdcom.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@bcb0f2 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10192 -- attr: AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null -- sdk:36
+12-28 09:15:00:071 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@a6f8f60com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@36f7c19 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+12-28 12:20:00:018 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@9b59090com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@3ba9d89 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+12-28 19:45:00:015 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@8399bfdcom.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@bcb0f2 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+  AudioPlaybackConfiguration piid:127 deviceId:2 type:android.media.MediaPlayer u/pid:10192/4316 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:137 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x1, sampleRate=44100}
++ adb shell cmd statusbar expand-notifications
++ sleep 2
++ shot isha_expect_0015_shade
++ adb exec-out screencap -p
++ adb shell cmd statusbar collapse
++ sleep 3
++ go '2026-12-29 00:05'
+++ date -d '2026-12-29 00:05 +0430' +%s
++ adb shell date @1798486500
+Tue Dec 29 00:05:00 +0430 2026
++ adb shell am broadcast -a android.intent.action.TIME_SET -n com.ghora.zikrbar/.BootReceiver
+Broadcasting: Intent { act=android.intent.action.TIME_SET flg=0x400000 cmp=com.ghora.zikrbar/.BootReceiver }
+Broadcast completed: result=0
++ sleep 3
++ echo 'RESCHEDULE after midnight'
+RESCHEDULE after midnight
++ next
++ adb shell dumpsys alarm
++ python3 -
+1798487100
++ fire isha2_expect_0015
+++ next
+++ adb shell dumpsys alarm
+++ python3 -
++ T=1798487100
++ echo 'NEXT isha2_expect_0015 = 1798487100'
+NEXT isha2_expect_0015 = 1798487100
++ grep -B2 -A3 PRAYER_TIME alarm.txt
++ head -12
+      listener=android.app.AlarmManager$ListenerWrapper@83c76a8
+    RTC_WAKEUP #11: Alarm{bc10945 type 0 origWhen 1798487100000 whenElapsed 769393 com.ghora.zikrbar}
+      tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME
+      type=RTC_WAKEUP origWhen=2026-12-29 00:15:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+9m56s679ms app_standby=-3s64ms device_idle=-- battery_saver=-3s64ms tare=-3s64ms
+      whenElapsed=+9m56s679ms maxWhenElapsed=+9m56s679ms
+--
+      #4: Reason=alarm_cancelled elapsed=-3s92ms rtc=2026-12-29 00:05:00.229
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME 
+          policyWhenElapsed: requester=+9m56s678ms app_standby=-3s143ms device_idle=-- battery_saver=-3s143ms tare=-3s143ms
+      #5: Reason=alarm_cancelled elapsed=-3s106ms rtc=2026-12-29 00:05:00.215
++ adb shell date @1798487085
+Tue Dec 29 00:14:45 +0430 2026
++ adb shell am broadcast -a android.intent.action.TIME_SET -n com.ghora.zikrbar/.BootReceiver
+Broadcasting: Intent { act=android.intent.action.TIME_SET flg=0x400000 cmp=com.ghora.zikrbar/.BootReceiver }
+Broadcast completed: result=0
++ sleep 22
++ state 'isha2_expect_0015 playing'
++ echo '== isha2_expect_0015 playing'
+== isha2_expect_0015 playing
++ adb shell date
+Tue Dec 29 00:15:07 +0430 2026
++ adb shell dumpsys activity services com.ghora.zikrbar/.AdhanService
++ grep -E 'ServiceRecord|isForeground|foregroundId'
+  * ServiceRecord{c0f5f12 u0 com.ghora.zikrbar/.AdhanService}
+    isForeground=true foregroundId=700 types=00000002 foregroundNoti=Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE)
++ adb shell dumpsys notification --noredact
++ grep -E 'NotificationRecord.*zikrbar|android.title=|android.text='
+    NotificationRecord(0x0dcd3a46: pkg=com.ghora.zikrbar user=UserHandle{0} id=2147483647 tag=ranker_group importance=4 key=0|com.ghora.zikrbar|2147483647|ranker_group|10192|ranker_group: Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x720 color=0xff1b5e20 groupKey=ranker_group vis=PRIVATE))
+    NotificationRecord(0x0b0229f6: pkg=com.ghora.zikrbar user=UserHandle{0} id=700 tag=null importance=4 key=0|com.ghora.zikrbar|700|null|10192: Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE))
+                android.title=String (د ماخستن جماعت ته ۵ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۱۲:۲۰ سهار)
+    NotificationRecord(0x07156099: pkg=com.ghora.zikrbar user=UserHandle{0} id=604 tag=null importance=2 key=0|com.ghora.zikrbar|604|null|10192: Notification(channel=prayer_silent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xff1b5e20 vis=PRIVATE))
+                android.title=String (د ماښام جماعت ته ۹ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۵:۰۰ ماښام)
+    NotificationRecord(0x0eb1c693: pkg=com.ghora.zikrbar user=UserHandle{0} id=605 tag=null importance=2 key=0|com.ghora.zikrbar|605|null|10192: Notification(channel=prayer_silent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xff1b5e20 vis=PRIVATE))
+                android.title=String (د ماخستن جماعت ته ۵ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۱۲:۲۰ سهار)
+    NotificationRecord(0x00123859: pkg=com.ghora.zikrbar user=UserHandle{0} id=602 tag=null importance=2 key=0|com.ghora.zikrbar|602|null|10192: Notification(channel=prayer_silent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xff1b5e20 vis=PRIVATE))
+                android.title=String (د ماسپښین جماعت ته ۱۵ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۲:۰۰ ماښام)
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.title=String (Configure AT Translated Set 2 keyboard)
+                android.text=String (Tap to select language and layout)
++ adb shell dumpsys audio
++ head -5
++ grep -iE 'state:started|USAGE_ALARM'
+  source:android.os.BinderProxy@32838ef -- pack: com.ghora.zikrbar -- client: android.media.AudioManager@604321ccom.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@4b60e25 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10192 -- attr: AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null -- sdk:36
+12-28 09:15:00:071 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@a6f8f60com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@36f7c19 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+12-28 12:20:00:018 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@9b59090com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@3ba9d89 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+12-28 19:45:00:015 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@8399bfdcom.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@bcb0f2 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+12-28 19:45:00:017 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@604321ccom.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@4b60e25 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
++ adb shell cmd statusbar expand-notifications
++ sleep 2
++ shot isha2_expect_0015_shade
++ adb exec-out screencap -p
++ adb shell cmd statusbar collapse
++ fire fajr_expect_entry_plus10
+++ next
+++ adb shell dumpsys alarm
+++ python3 -
++ T=1798506540
++ echo 'NEXT fajr_expect_entry_plus10 = 1798506540'
+NEXT fajr_expect_entry_plus10 = 1798506540
++ grep -B2 -A3 PRAYER_TIME alarm.txt
++ head -12
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #23: Alarm{7db54c7 type 0 origWhen 1798506540000 whenElapsed 19627748 com.ghora.zikrbar}
+      tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME
+      type=RTC_WAKEUP origWhen=2026-12-29 05:39:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+5h23m50s379ms app_standby=-9s612ms device_idle=-- battery_saver=-9s612ms tare=-9s612ms
+      whenElapsed=+5h23m50s379ms maxWhenElapsed=+5h23m50s379ms
+--
+      #4: Reason=alarm_cancelled elapsed=-24s488ms rtc=2026-12-29 00:14:45.133
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.ghora.zikrbar.PRAYER_TIME 
+          policyWhenElapsed: requester=-9s622ms app_standby=-24s508ms device_idle=-- battery_saver=-24s508ms tare=-24s508ms
+      #5: Reason=alarm_cancelled elapsed=-24s489ms rtc=2026-12-29 00:14:45.133
++ adb shell date @1798506525
+Tue Dec 29 05:38:45 +0430 2026
++ adb shell am broadcast -a android.intent.action.TIME_SET -n com.ghora.zikrbar/.BootReceiver
+Broadcasting: Intent { act=android.intent.action.TIME_SET flg=0x400000 cmp=com.ghora.zikrbar/.BootReceiver }
+Broadcast completed: result=0
++ sleep 22
++ state 'fajr_expect_entry_plus10 playing'
++ echo '== fajr_expect_entry_plus10 playing'
+== fajr_expect_entry_plus10 playing
++ adb shell date
+Tue Dec 29 05:39:07 +0430 2026
++ adb shell dumpsys activity services com.ghora.zikrbar/.AdhanService
++ grep -E 'ServiceRecord|isForeground|foregroundId'
+  * ServiceRecord{a525f u0 com.ghora.zikrbar/.AdhanService}
+    isForeground=true foregroundId=700 types=00000002 foregroundNoti=Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE)
++ adb shell dumpsys notification --noredact
++ grep -E 'NotificationRecord.*zikrbar|android.title=|android.text='
+    NotificationRecord(0x0dcd3a46: pkg=com.ghora.zikrbar user=UserHandle{0} id=2147483647 tag=ranker_group importance=4 key=0|com.ghora.zikrbar|2147483647|ranker_group|10192|ranker_group: Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x720 color=0xff1b5e20 groupKey=ranker_group vis=PRIVATE))
+    NotificationRecord(0x04cb768a: pkg=com.ghora.zikrbar user=UserHandle{0} id=700 tag=null importance=4 key=0|com.ghora.zikrbar|700|null|10192: Notification(channel=prayer_playing shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0xff1b5e20 actions=1 vis=PRIVATE))
+                android.title=String (د سهار د لمانځه وخت شو)
+                android.text=String (کابل · ۵:۲۹ سهار)
+    NotificationRecord(0x0646a5d7: pkg=com.ghora.zikrbar user=UserHandle{0} id=605 tag=null importance=2 key=0|com.ghora.zikrbar|605|null|10192: Notification(channel=prayer_silent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xff1b5e20 vis=PRIVATE))
+                android.title=String (د ماخستن جماعت ته ۵ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۱۲:۲۰ سهار)
+    NotificationRecord(0x07156099: pkg=com.ghora.zikrbar user=UserHandle{0} id=604 tag=null importance=2 key=0|com.ghora.zikrbar|604|null|10192: Notification(channel=prayer_silent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xff1b5e20 vis=PRIVATE))
+                android.title=String (د ماښام جماعت ته ۹ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۵:۰۰ ماښام)
+    NotificationRecord(0x00123859: pkg=com.ghora.zikrbar user=UserHandle{0} id=602 tag=null importance=2 key=0|com.ghora.zikrbar|602|null|10192: Notification(channel=prayer_silent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xff1b5e20 vis=PRIVATE))
+                android.title=String (د ماسپښین جماعت ته ۱۵ دقیقې پاتې دي)
+                android.text=String (د جماعت وخت: ۲:۰۰ ماښام)
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.title=String (Configure AT Translated Set 2 keyboard)
+                android.text=String (Tap to select language and layout)
++ adb shell dumpsys audio
++ grep -iE 'state:started|USAGE_ALARM'
++ head -5
+  source:android.os.BinderProxy@265c873 -- pack: com.ghora.zikrbar -- client: android.media.AudioManager@5739c20com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@c8b69d9 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10192 -- attr: AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null -- sdk:36
+12-28 09:15:00:071 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@a6f8f60com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@36f7c19 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+12-28 12:20:00:018 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@9b59090com.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@3ba9d89 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+12-28 19:45:00:015 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@8399bfdcom.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@bcb0f2 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
+12-28 19:45:00:017 requestAudioFocus() from uid/pid 10192/4316 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@604321ccom.ghora.zikrbar.AdhanService$$ExternalSyntheticLambda2@4b60e25 callingPack=com.ghora.zikrbar req=2 flags=0x0 sdk=36
++ adb shell cmd statusbar expand-notifications
++ sleep 2
++ shot fajr_expect_entry_plus10_shade
++ adb exec-out screencap -p
++ adb shell cmd statusbar collapse
