@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
         TextView words = k.button("\uD83D\uDCD6\u2003" + L.t("sw_title"), false, v -> startActivity(new Intent(this, SalahWordsActivity.class)));
         LinearLayout.LayoutParams wlp = k.matchWrap();
         wlp.setMargins(k.dp(16), k.dp(10), k.dp(16), 0);
-        root.addView(words, wlp);
+        if (L.lang == L.PS) root.addView(words, wlp);
         root.addView(featuresCard());
         TextView support = k.button("\u2764\u2003" + L.t("ad_btn"), false, v -> SupportActivity.open(this));
         LinearLayout.LayoutParams slp = k.matchWrap();
@@ -465,6 +465,7 @@ public class MainActivity extends Activity {
             for (int fi = 0; fi < f.length; fi++) {
                 Object[] x = f[rtlMove ? f.length - 1 - fi : fi];
                 final String id = (String) x[1];
+                if (id.equals("words") && L.lang != L.PS) continue;
                 LinearLayout it = new LinearLayout(this);
                 it.setOrientation(LinearLayout.VERTICAL);
                 it.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1668,7 +1669,7 @@ public class MainActivity extends Activity {
         root.addView(top, k.topMargin(6));
 
         root.addView(featureStrip(), k.topMargin(14));
-        root.addView(virtueCard(), k.topMargin(14));
+        root.addView(L.lang == L.PS ? virtueCard() : homeNowCard(), k.topMargin(14));
 
         LinearLayout r1 = new LinearLayout(this);
         r1.setOrientation(LinearLayout.HORIZONTAL);
@@ -1683,8 +1684,9 @@ public class MainActivity extends Activity {
         r2.setClipChildren(false);
         r2.addView(gridCard(R.drawable.btn_icon, null, "tasbih", L.t("hm_btn"), 0, 0xFFE3F4EA,
                 v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "tasbih"))), gridLp());
-        r2.addView(gridCard(R.drawable.i3_pray, null, "words", L.t("sw_title"), 0, 0xFFFBF0D2,
+        if (L.lang == L.PS) r2.addView(gridCard(R.drawable.i3_pray, null, "words", L.t("sw_title"), 0, 0xFFFBF0D2,
                 v -> startActivity(new Intent(this, SalahWordsActivity.class))), gridLp());
+        else r2.addView(new View(this), gridLp());
         root.addView(r2, k.topMargin(14));
 
         LinearLayout r3 = new LinearLayout(this);
@@ -1770,7 +1772,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 if (!c.isAttachedToWindow()) return;
-                // every 2 seconds: the card slides out to the right, the next one comes in from the left
+                // every 6 seconds: the card slides out to the right, the next one comes in from the left
                 final float w = c.getWidth();
                 body.animate().translationX(w).alpha(0f).setDuration(260).withEndAction(() -> {
                     virtueIdx = (virtueIdx + 1) % cards.length;
@@ -1778,9 +1780,9 @@ public class MainActivity extends Activity {
                     body.setTranslationX(-w);
                     body.animate().translationX(0f).alpha(1f).setDuration(260).start();
                 }).start();
-                c.postDelayed(this, 2000);
+                c.postDelayed(this, 6000);
             }
-        }, 2000);
+        }, 6000);
         return c;
     }
 
@@ -2055,6 +2057,7 @@ public class MainActivity extends Activity {
         };
         for (Object[] r : rows) {
             final String id = (String) r[1];
+            if (id.equals("words") && L.lang != L.PS) continue;
             root.addView(moreRow((String) r[0], id, (String) r[2], v -> openFeature(id)));
         }
 

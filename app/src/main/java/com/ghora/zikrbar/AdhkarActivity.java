@@ -705,7 +705,7 @@ public class AdhkarActivity extends Activity {
         name.setGravity(Gravity.CENTER);
         name.setPadding(0, k.dp(2), 0, 0);
         c.addView(name);
-        if (!meaning.isEmpty()) {
+        if (!meaning.isEmpty() && L.lang == L.PS) {
             TextView mt = k.text(meaning, 11, MUTED);
             mt.setGravity(Gravity.CENTER);
             mt.setTextDirection(View.TEXT_DIRECTION_RTL);

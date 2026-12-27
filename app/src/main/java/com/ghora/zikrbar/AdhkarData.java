@@ -136,7 +136,8 @@ final class AdhkarData {
                 JSONObject d = o.optJSONObject("d");
                 if (d != null) it.evidence = d.optString("ps");
                 Object m = o.opt("m");
-                if (m instanceof JSONObject) it.meaning = DuaData.pick((JSONObject) m);
+                if (L.lang != L.PS) it.meaning = ""; // meanings only in Pashto
+                else if (m instanceof JSONObject) it.meaning = DuaData.pick((JSONObject) m);
                 else if (m instanceof String) it.meaning = (String) m;
                 keep.add(it);
             }

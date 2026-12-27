@@ -96,7 +96,7 @@ final class DuaData {
                     JSONObject p = items.getJSONObject(j);
                     if (p.optBoolean("off", false)) continue;
                     Object m = p.opt("m");
-                    String meaning = m instanceof JSONObject ? pick((JSONObject) m) : p.optString("m");
+                    String meaning = L.lang != L.PS ? "" : m instanceof JSONObject ? pick((JSONObject) m) : p.optString("m"); // meanings only in Pashto
                     parts.add(new Part(p.optString("z"), meaning, p.optString("r")));
                 }
                 if (parts.isEmpty()) continue;
