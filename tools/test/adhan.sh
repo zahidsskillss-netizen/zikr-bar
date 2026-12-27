@@ -37,9 +37,10 @@ print(0)
 PY
 }
 fire(){ T=$(next); echo "NEXT $1 = $T"; grep -B2 -A3 PRAYER_TIME alarm.txt | head -12
-adb shell date @$((T-15)); adb shell am broadcast -a android.intent.action.TIME_SET -n $P/.BootReceiver; sleep 30; state "$1 playing"
+adb shell date @$((T-15)); adb shell am broadcast -a android.intent.action.TIME_SET -n $P/.BootReceiver; sleep 22; state "$1 playing"
 adb shell cmd statusbar expand-notifications; sleep 2; shot "$1_shade"; adb shell cmd statusbar collapse; }
-{ fire 6_a; sleep 20; state "20s later"; fire 7_b; sleep 25; state "25s later"
-fire 8_c; sleep 25; state "after 8_c"; fire 9_d; sleep 20; state "9_d +20"; adb shell input keyevent 26; sleep 100; state "9_d screen off +120"; } 2>&1 | tee shots/log.txt
+{ next >/dev/null; fire 6_isha; adb shell date @$(( $(date -d "2026-12-28 16:00 +0430" +%s) )); adb shell am broadcast -a android.intent.action.TIME_SET -n $P/.BootReceiver; sleep 3
+fire 7_maghrib; sleep 5; state "maghrib done"
+fire 8_isha; fire 9_fajr; adb shell am start-service --user 0 -n $P/.AdhanService -a $P.STOP_ADHAN; sleep 4; state "fajr stopped"; adb shell cmd statusbar expand-notifications; sleep 2; shot stopped; } 2>&1 | tee shots/log.txt
 adb logcat -d -b crash > shots/crash.txt; adb logcat -d | grep -iE 'zikrbar|ForegroundServiceStart' | tail -200 > shots/logcat.txt
 true
