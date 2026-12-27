@@ -141,6 +141,51 @@ final class PrayTimes {
         sp(c).edit().putInt("off_" + prayer, min).apply();
     }
 
+    // ---- adhan before the jamaat: the user gives the jamaat time of his mosque and how many minutes before it
+    static boolean jamaatOn(Context c, int prayer) {
+        return sp(c).getBoolean("jamOn_" + prayer, false) && jamaat(c, prayer) >= 0;
+    }
+
+    static void setJamaatOn(Context c, int prayer, boolean on) {
+        sp(c).edit().putBoolean("jamOn_" + prayer, on).apply();
+    }
+
+    /** Jamaat time as minutes after midnight, or -1 when not given yet. */
+    static int jamaat(Context c, int prayer) {
+        return sp(c).getInt("jam_" + prayer, -1);
+    }
+
+    static void setJamaat(Context c, int prayer, int minutes) {
+        sp(c).edit().putInt("jam_" + prayer, minutes).putBoolean("jamOn_" + prayer, true).apply();
+    }
+
+    static int jamaatBefore(Context c, int prayer) {
+        return sp(c).getInt("jamBefore_" + prayer, 15);
+    }
+
+    static void setJamaatBefore(Context c, int prayer, int min) {
+        sp(c).edit().putInt("jamBefore_" + prayer, min).apply();
+    }
+
+    /** The prayer (or sunrise) that ends the time of this one. */
+    static int endOf(int prayer) {
+        return (prayer + 1) % 6;
+    }
+
+    /** Minutes from the start of the prayer's time to a clock time, or -1 if that is outside the prayer's time. */
+    static int sinceStart(int[] times, int prayer, int clock) {
+        int after = Math.floorMod(clock - times[prayer], 24 * 60);
+        int length = Math.floorMod(times[endOf(prayer)] - times[prayer], 24 * 60);
+        return after < length ? after : -1;
+    }
+
+    /** Minutes after the start of the prayer's time when the alert comes that day; an adhan never comes before the start. */
+    static int alertDelay(Context c, int prayer, int[] times) {
+        if (!isAdhan(alertMode(c, prayer)) || !jamaatOn(c, prayer)) return alertOffset(c, prayer);
+        int jam = sinceStart(times, prayer, jamaat(c, prayer));
+        return Math.max(0, jam - jamaatBefore(c, prayer));
+    }
+
     /** The user's own sound, copied into the app (path), and its name. */
     static String customPath(Context c, int prayer) {
         return sp(c).getString("file_" + prayer, null);

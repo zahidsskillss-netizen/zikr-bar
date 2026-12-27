@@ -111,11 +111,10 @@ public class AdhanService extends Service {
                 new Intent(this, AdhanService.class).setAction(ACTION_STOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Icon icon = Icon.createWithBitmap(Ui.allahIcon(this));
-        int min = PrayTimes.minutes(this, java.util.Calendar.getInstance())[p];
         return Ui.notif(this, CHANNEL, true)
                 .setSmallIcon(icon)
                 .setContentTitle(test ? L.t("pa_test") : PrayerAlarm.title(this, p))
-                .setContentText(PrayTimes.placeName(this) + " · " + PrayTimes.clock(min, true))
+                .setContentText(PrayerAlarm.body(this, p))
                 .setColor(0xFF1B5E20)
                 .setContentIntent(PrayerAlarm.openPage(this))
                 .setDeleteIntent(stop)

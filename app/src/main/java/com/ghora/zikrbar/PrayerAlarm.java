@@ -37,7 +37,9 @@ public class PrayerAlarm extends BroadcastReceiver {
 
     /** Moment of the message for this prayer on that day: prayer time plus the chosen offset. */
     static long alertTime(Context c, int day, int p) {
-        return PrayTimes.when(c, day, p) + PrayTimes.alertOffset(c, p) * 60_000L;
+        java.util.Calendar d = java.util.Calendar.getInstance(PrayTimes.zone(c));
+        d.add(java.util.Calendar.DAY_OF_YEAR, day);
+        return PrayTimes.when(c, day, p) + PrayTimes.alertDelay(c, p, PrayTimes.minutes(c, d)) * 60_000L;
     }
 
     /** Sets one alarm for the next prayer that has its message switched on. */
@@ -49,7 +51,7 @@ public class PrayerAlarm extends BroadcastReceiver {
         long now = System.currentTimeMillis();
         long best = Long.MAX_VALUE;
         int bestP = -1;
-        for (int day = 0; day < 3; day++) {
+        for (int day = -1; day < 3; day++) { // yesterday too: a late Isha adhan can fall after midnight
             for (int p = 0; p < 6; p++) {
                 if (!PrayTimes.alertOn(c, p)) continue;
                 long t = alertTime(c, day, p);
@@ -75,7 +77,7 @@ public class PrayerAlarm extends BroadcastReceiver {
     /** The next time a message will come for this prayer (for the settings page). */
     static long nextFor(Context c, int p) {
         long now = System.currentTimeMillis();
-        for (int day = 0; day < 3; day++) {
+        for (int day = -1; day < 3; day++) {
             long t = alertTime(c, day, p);
             if (t > now) return t;
         }
@@ -84,9 +86,25 @@ public class PrayerAlarm extends BroadcastReceiver {
 
     static String title(Context c, int p) {
         String name = L.t(PrayTimes.KEYS[p]);
+        int left = jamaatIn(c, p);
+        if (left > 0) return L.f("n_jam", name, L.num(left));
         int off = PrayTimes.alertOffset(c, p);
         if (off < 0) return L.f("n_before", L.num(-off), name);
         return L.f(p == PrayTimes.SUNRISE ? "n_sunrise" : "n_prayer", name);
+    }
+
+    /** Minutes between the adhan and the jamaat when the adhan is set before the jamaat, else 0. */
+    private static int jamaatIn(Context c, int p) {
+        if (!PrayTimes.isAdhan(PrayTimes.alertMode(c, p)) || !PrayTimes.jamaatOn(c, p)) return 0;
+        int[] m = PrayTimes.minutes(c, java.util.Calendar.getInstance());
+        return Math.max(0, PrayTimes.sinceStart(m, p, PrayTimes.jamaat(c, p)) - PrayTimes.alertDelay(c, p, m));
+    }
+
+    /** Second line of the message: the place and the prayer time, or the jamaat time when the adhan is set before it. */
+    static String body(Context c, int p) {
+        int min = jamaatIn(c, p) > 0 ? PrayTimes.jamaat(c, p) : PrayTimes.minutes(c, java.util.Calendar.getInstance())[p];
+        String clock = PrayTimes.clock(min, true);
+        return jamaatIn(c, p) > 0 ? L.t("ad_jam") + ": " + clock : PrayTimes.placeName(c) + " · " + clock;
     }
 
     private static void fire(Context c, int p, boolean late) {
@@ -110,8 +128,7 @@ public class PrayerAlarm extends BroadcastReceiver {
         if (nm == null) return;
         if (Build.VERSION.SDK_INT >= 26) createChannels(nm);
         String ch = mode == PrayTimes.A_VIBRATE ? CH_VIB : mode == PrayTimes.A_SILENT ? CH_SILENT : CH_SOUND;
-        int min = PrayTimes.minutes(c, java.util.Calendar.getInstance())[p];
-        String body = PrayTimes.placeName(c) + " · " + PrayTimes.clock(min, true);
+        String body = body(c, p);
         Notification.Builder b = Ui.notif(c, ch, mode == PrayTimes.A_SILENT)
                 .setSmallIcon(Icon.createWithBitmap(Ui.allahIcon(c)))
                 .setContentTitle(title(c, p))

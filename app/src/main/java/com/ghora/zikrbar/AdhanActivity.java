@@ -2,6 +2,8 @@ package com.ghora.zikrbar;
 
 import android.app.Activity;
 import android.app.AlarmManager;
+import android.app.AlertDialog;
+import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -15,6 +17,7 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -72,11 +75,12 @@ public class AdhanActivity extends Activity {
         LinearLayout h = k.row();
         h.setBackgroundColor(D_HEAD);
         h.setPadding(k.dp(8), k.dp(10), k.dp(8), k.dp(10));
-        TextView back = k.title(L.rtl() ? "→" : "←", 22, D_TEXT);
+        int headInk = Theme.id == Theme.NOOR ? WHITE : D_TEXT; // Noor has a dark picture behind the page title
+        TextView back = k.title(L.rtl() ? "→" : "←", 22, headInk);
         back.setGravity(Gravity.CENTER);
         back.setOnClickListener(v -> finish());
         h.addView(back, new LinearLayout.LayoutParams(k.dp(44), k.dp(44)));
-        TextView t = k.title(L.t("ad_title"), 21, D_TEXT);
+        TextView t = k.title(L.t("ad_title"), 21, headInk);
         t.setPadding(k.dp(14), 0, k.dp(14), 0);
         h.addView(t, k.weight());
         root.addView(h);
@@ -122,6 +126,8 @@ public class AdhanActivity extends Activity {
                 build();
             }), k.topMargin(8));
 
+            timing(c, p, m);
+
             boolean playing = AdhanService.testPrayer == p;
             TextView listen = k.strong(playing ? "■  " + L.t("pa_stop") : "▶  " + L.t("ad_listen"), 14.5f, D_ACCENT);
             listen.setGravity(Gravity.CENTER);
@@ -140,6 +146,107 @@ public class AdhanActivity extends Activity {
         LinearLayout.LayoutParams fp = k.matchWrap();
         fp.setMargins(k.dp(40), k.dp(14), k.dp(40), 0);
         root.addView(k.button(L.t("fix_delay"), true, v -> startActivity(new Intent(this, HealthActivity.class))), fp);
+    }
+
+    /** When the adhan comes: at the start of the prayer's time (or some minutes after), or some minutes before the jamaat. */
+    private void timing(LinearLayout c, int p, int[] m) {
+        View line = new View(this);
+        line.setBackgroundColor(Theme.ov(0x1C));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, k.dp(1));
+        lp.topMargin = k.dp(14);
+        c.addView(line, lp);
+        c.addView(k.strong(L.t("ad_when"), 14.5f, D_TEXT), k.topMargin(10));
+
+        boolean jam = PrayTimes.jamaatOn(this, p);
+        LinearLayout kind = k.row();
+        kind.addView(chip(this, k, L.t("ad_at_entry"), !jam, v -> {
+            PrayTimes.setJamaatOn(this, p, false);
+            changed(false);
+        }), chipSize(k));
+        kind.addView(chip(this, k, L.t("ad_at_jam"), jam, v -> {
+            if (PrayTimes.jamaat(this, p) < 0) {
+                pickJamaat(p, m);
+                return;
+            }
+            PrayTimes.setJamaatOn(this, p, true);
+            changed(false);
+        }), chipSize(k));
+        c.addView(kind, k.topMargin(8));
+
+        if (jam) {
+            int before = PrayTimes.jamaatBefore(this, p);
+            c.addView(value(L.t("ad_jam"), PrayTimes.clock(PrayTimes.jamaat(this, p), true), v -> pickJamaat(p, m)), k.topMargin(8));
+            c.addView(value(L.t("ad_ready"), L.f("ad_before", L.num(before)), v -> pickMinutes("ad_ready", before, x -> PrayTimes.setJamaatBefore(this, p, x))),
+                    k.topMargin(8));
+        } else {
+            int after = PrayTimes.alertOffset(this, p);
+            c.addView(value(L.t("ad_delay"), after == 0 ? L.t("ad_no_delay") : L.f("ad_after", L.num(after)),
+                    v -> pickMinutes("ad_delay", after, x -> PrayTimes.setAlertOffset(this, p, x))), k.topMargin(8));
+        }
+
+        TextView res = k.strong(L.f("ad_result", adhanClock(this, p)), 15, D_GOLD);
+        res.setGravity(Gravity.CENTER);
+        c.addView(res, k.topMargin(10));
+        if (jam && PrayTimes.sinceStart(m, p, PrayTimes.jamaat(this, p)) < PrayTimes.jamaatBefore(this, p)) {
+            TextView w = k.text(L.t("ad_early"), 12.5f, D_MUTED);
+            w.setGravity(Gravity.CENTER);
+            c.addView(w, k.topMargin(2));
+        }
+    }
+
+    /** Clock time of this prayer's adhan today. */
+    static String adhanClock(Activity a, int p) {
+        int[] m = PrayTimes.minutes(a, Calendar.getInstance());
+        return PrayTimes.clock(Math.floorMod(m[p] + PrayTimes.alertDelay(a, p, m), 24 * 60), true);
+    }
+
+    /** A row with a name and its value; a tap changes it. */
+    private View value(String name, String val, View.OnClickListener l) {
+        LinearLayout r = k.row();
+        r.setPadding(k.dp(14), k.dp(10), k.dp(14), k.dp(11));
+        r.setBackground(new RippleDrawable(ColorStateList.valueOf(Theme.ov(0x30)), k.rounded(Theme.ov(0x0C), 14, Theme.ov(0x26)), null));
+        r.addView(k.text(name, 14, D_TEXT), k.weight());
+        r.addView(k.strong(val + "  ✎", 14.5f, D_ACCENT));
+        r.setOnClickListener(l);
+        return r;
+    }
+
+    private void pickJamaat(int p, int[] m) {
+        int old = PrayTimes.jamaat(this, p);
+        int start = old >= 0 ? old : (m[p] + 30) % (24 * 60);
+        new TimePickerDialog(this, (v, h, min) -> {
+            int t = h * 60 + min;
+            if (PrayTimes.sinceStart(m, p, t) < 0) {
+                new AlertDialog.Builder(this)
+                        .setMessage(L.f("ad_range", PrayTimes.clock(m[p], true), PrayTimes.clock(m[PrayTimes.endOf(p)], true)))
+                        .setPositiveButton(android.R.string.ok, null).show();
+                return;
+            }
+            PrayTimes.setJamaat(this, p, t);
+            changed(false);
+        }, start / 60, start % 60, false).show();
+    }
+
+    private interface OnMinutes {
+        void on(int min);
+    }
+
+    private void pickMinutes(String title, int now, OnMinutes l) {
+        String[] shown = new String[121];
+        for (int i = 0; i < shown.length; i++) shown[i] = L.num(i);
+        NumberPicker np = new NumberPicker(this);
+        np.setMinValue(0);
+        np.setMaxValue(shown.length - 1);
+        np.setDisplayedValues(shown);
+        np.setDescendantFocusability(NumberPicker.FOCUS_BLOCK_DESCENDANTS);
+        np.setWrapSelectorWheel(false);
+        np.setValue(now);
+        new AlertDialog.Builder(this).setTitle(L.t(title) + " (" + L.t("ad_min") + ")").setView(np)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    l.on(np.getValue());
+                    changed(false);
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     private void setMode(int p, int mode) {
