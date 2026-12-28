@@ -155,6 +155,7 @@ public class TasbihActivity extends Activity {
             if (music()) startMusic(); else stopMusic();
         });
         if (space) h.addView(musBtn);
+        if (space) h.addView(icon("\uD83C\uDFA8", v -> pickDesign()));
         h.addView(icon(space ? "🕋" : "🌌", v -> {
             sp().edit().putBoolean("space", !space).apply();
             recreate();
@@ -660,6 +661,54 @@ public class TasbihActivity extends Activity {
     }
 
     // ================================================================ beads on a string, like a real tasbih
+    static final int[] DES_RES = {R.drawable.btn_d1, R.drawable.btn_d2, R.drawable.btn_d3, R.drawable.btn_d4,
+            R.drawable.btn_d5, R.drawable.btn_d6, R.drawable.btn_d7, R.drawable.btn_d8};
+    static final float[][] DES_Q = {
+            {0.3751f, 0.4275f, 0.8913f, 0.4275f, 0.8913f, 0.5456f, 0.3751f, 0.5456f},
+            {0.4501f, 0.4583f, 0.8773f, 0.4583f, 0.8773f, 0.5474f, 0.4501f, 0.5474f},
+            {0.2495f, 0.1172f, 0.6552f, 0.1444f, 0.6451f, 0.2443f, 0.2394f, 0.2171f},
+            {0.3080f, 0.0640f, 0.7059f, 0.1177f, 0.6854f, 0.2154f, 0.2875f, 0.1618f},
+            {0.4698f, 0.2124f, 0.8580f, 0.1978f, 0.8642f, 0.3046f, 0.4759f, 0.3191f},
+            {0.5062f, 0.4532f, 0.8355f, 0.4547f, 0.8343f, 0.5193f, 0.5050f, 0.5178f},
+            {0.4244f, 0.0343f, 0.7707f, 0.1040f, 0.7197f, 0.2393f, 0.3734f, 0.1696f},
+            {0.4390f, 0.2016f, 0.8508f, 0.1855f, 0.8567f, 0.2980f, 0.4450f, 0.3141f}};
+    static final int[] DES_COL = {0xFF46FF82, 0xFFFFBE19, 0xFFFFFFFF, 0xFF5AFF96, 0xFF46FF78, 0xFF96FFD7, 0xFF6EFFAF, 0xFF64FFAA};
+    static final float[] DES_AR = {0.5580f, 0.5432f, 0.8146f, 0.8007f, 0.8071f, 0.5158f, 0.7310f, 0.8604f};
+
+    int design() {
+        int d = sp().getInt("design", 0);
+        return d < 0 || d > 7 ? 0 : d;
+    }
+
+    void pickDesign() {
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(k.dp(8), k.dp(8), k.dp(8), k.dp(8));
+        final AlertDialog[] dlg = new AlertDialog[1];
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(this);
+            for (int q = 0; q < 4; q++) {
+                final int idx = r * 4 + q;
+                android.widget.ImageView iv = new android.widget.ImageView(this);
+                iv.setImageResource(DES_RES[idx]);
+                iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                iv.setPadding(k.dp(3), k.dp(3), k.dp(3), k.dp(3));
+                iv.setBackground(k.rounded(idx == design() ? 0x55FFE27A : 0x22FFFFFF, 12, idx == design() ? 0xFFFFE27A : 0));
+                iv.setOnClickListener(v -> {
+                    sp().edit().putInt("design", idx).apply();
+                    if (dlg[0] != null) dlg[0].dismiss();
+                    recreate();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, k.dp(96), 1);
+                lp.setMargins(k.dp(3), k.dp(3), k.dp(3), k.dp(3));
+                row.addView(iv, lp);
+            }
+            grid.addView(row);
+        }
+        dlg[0] = new AlertDialog.Builder(this).setView(grid).create();
+        dlg[0].show();
+    }
+
     final class SpaceCounter extends View {
         private final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float slide, plus;
@@ -667,7 +716,6 @@ public class TasbihActivity extends Activity {
 
         private float idle;
         private ValueAnimator idleA;
-        private Bitmap ringBmp;
 
         SpaceCounter(Context c) {
             super(c);
@@ -675,9 +723,49 @@ public class TasbihActivity extends Activity {
             tp.setTypeface(k.strong);
         }
 
-        Bitmap ringBmp() {
-            if (ringBmp == null) ringBmp = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.ring_btn);
-            return ringBmp;
+        private final Bitmap[] desBmp = new Bitmap[8];
+
+        Bitmap designBmp(int i) {
+            if (desBmp[i] == null) desBmp[i] = android.graphics.BitmapFactory.decodeResource(getResources(), DES_RES[i]);
+            return desBmp[i];
+        }
+
+        private final boolean[][] SEG = {
+                {true, true, true, true, true, true, false}, {false, true, true, false, false, false, false},
+                {true, true, false, true, true, false, true}, {true, true, true, true, false, false, true},
+                {false, true, true, false, false, true, true}, {true, false, true, true, false, true, true},
+                {true, false, true, true, true, true, true}, {true, true, true, false, false, false, false},
+                {true, true, true, true, true, true, true}, {true, true, true, true, false, true, true}};
+
+        void drawSeg(Canvas c, String t, float dw, float dh, int col) {
+            int n = t.length();
+            float cw = dw / n, pad = cw * 0.16f, th = Math.min(cw, dh) * 0.13f;
+            float dgh = dh * 0.74f, top = (dh - dgh) / 2f, slant = 0.08f;
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            for (int pass = 0; pass < 3; pass++) {
+                for (int i = 0; i < n; i++) {
+                    int d = t.charAt(i) - '0';
+                    float x0 = i * cw + pad, x1 = (i + 1) * cw - pad, y0 = top, y1 = top + dgh, ym = (y0 + y1) / 2f, g2 = th * 0.9f;
+                    float[][] SL = {
+                            {x0 + g2, y0, x1 - g2, y0}, {x1, y0 + g2, x1, ym - g2 / 2}, {x1, ym + g2 / 2, x1, y1 - g2},
+                            {x0 + g2, y1, x1 - g2, y1}, {x0, ym + g2 / 2, x0, y1 - g2}, {x0, y0 + g2, x0, ym - g2 / 2},
+                            {x0 + g2, ym, x1 - g2, ym}};
+                    for (int q = 0; q < 7; q++) {
+                        boolean on = SEG[d][q];
+                        if (pass < 2 && !on) continue;
+                        if (pass == 2 && on) {
+                            continue;
+                        }
+                        p.setStrokeWidth(pass == 0 ? th * 2.6f : th);
+                        int a = pass == 0 ? 0x40 : 0xFF;
+                        if (pass == 2) { a = 0x14; p.setStrokeWidth(th); }
+                        p.setColor((col & 0x00FFFFFF) | (a << 24));
+                        float sk = slant * dgh;
+                        c.drawLine(SL[q][0] + sk * (1f - (SL[q][1] - y0) / dgh), SL[q][1], SL[q][2] + sk * (1f - (SL[q][3] - y0) / dgh), SL[q][3], p);
+                    }
+                }
+            }
         }
 
         @Override
@@ -761,93 +849,59 @@ public class TasbihActivity extends Activity {
             c.drawCircle(cx, hy, s * 0.95f, bp);
             bp.setStyle(Paint.Style.FILL);
 
-            // the tap button: a gold-rimmed medallion with the ring counter, breathing ripples and a live count
-            float rr = Math.min(w * 0.2f, h * 0.235f);
-            float ncy = Math.max(h * 0.46f, h * 0.30f + rr * 1.22f + k.dp(4));
-            float press = 1f - 0.09f * plus;
-            for (int j = 0; j < 2; j++) {
-                float ph = (idle + j * 0.5f) % 1f;
-                bp.setStyle(Paint.Style.STROKE);
-                bp.setStrokeWidth(k.dp(2));
-                bp.setColor(((int) ((1f - ph) * 110) << 24) | 0xFFE3B0);
-                c.drawCircle(cx, ncy, rr * (1.05f + ph * 0.55f), bp);
-            }
-            // progress ring
-            bp.setStyle(Paint.Style.STROKE);
-            bp.setStrokeWidth(k.dp(4));
-            bp.setColor(0x33FFFFFF);
-            RectF oval = new RectF(cx - rr * 1.14f, ncy - rr * 1.14f, cx + rr * 1.14f, ncy + rr * 1.14f);
-            c.drawArc(oval, 0, 360, false, bp);
-            if (g > 0) {
-                bp.setColor(0xFFFFE27A);
-                bp.setStrokeCap(Paint.Cap.ROUND);
-                c.drawArc(oval, -90, 360f * count / g, false, bp);
-                bp.setStrokeCap(Paint.Cap.BUTT);
-            }
+            // the tap button: the chosen 3D counter design with a live 7-segment count on its screen
+            int di = design();
+            Bitmap db = designBmp(di);
+            float areaTop = h * 0.285f, areaBot = h - k.dp(34);
+            float availH = Math.max(k.dp(80), areaBot - areaTop), availW = w * 0.86f;
+            float ar = DES_AR[di];
+            float bh = Math.min(availH, availW / ar), bw = bh * ar;
+            float ncy = areaTop + availH / 2f;
+            float rr = bh / 2f;
+            float press = 1f - 0.06f * plus;
             c.save();
             c.scale(press, press, cx, ncy);
-            bp.setStyle(Paint.Style.FILL);
-            bp.setShader(null);
-            bp.setColor(0xFFE0B13A);
-            c.drawCircle(cx, ncy, rr, bp);
-            bp.setColor(0xFFFFF0B0);
-            c.drawCircle(cx, ncy, rr - k.dp(3), bp);
-            bp.setColor(0xFFB98A1C);
-            c.drawCircle(cx, ncy, rr - k.dp(5), bp);
-            bp.setShader(new RadialGradient(cx - rr * 0.3f, ncy - rr * 0.4f, rr * 1.1f,
-                    new int[]{0xFF4FD9A6, 0xFF1A9A73, 0xFF0B5A43}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-            c.drawCircle(cx, ncy, rr - k.dp(7), bp);
-            bp.setShader(null);
-            // light sweeping over the medallion
-            c.save();
-            Path clip = new Path();
-            clip.addCircle(cx, ncy, rr - k.dp(7), Path.Direction.CW);
-            c.clipPath(clip);
-            float sx = cx - rr * 1.5f + ((idle * 1.3f) % 1f) * rr * 3.4f;
-            bp.setShader(new LinearGradient(sx - rr * 0.3f, 0, sx + rr * 0.3f, 0,
-                    new int[]{0x00FFFFFF, 0x4DFFFFFF, 0x00FFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-            c.drawRect(cx - rr, ncy - rr, cx + rr, ncy + rr, bp);
-            bp.setShader(null);
-            c.restore();
-            Bitmap rb = ringBmp();
-            if (rb != null) {
-                float rw = rr * 1.5f, rh = rw * rb.getHeight() / rb.getWidth();
-                float oy = ncy - rh * 0.5f + plus * k.dp(5);
-                float ox = cx - rw * 0.5f;
+            float ox = cx - bw / 2f, oy = ncy - bh / 2f - plus * k.dp(3);
+            if (db != null) {
+                bp.setStyle(Paint.Style.FILL);
+                bp.setShader(null);
+                bp.setFilterBitmap(true);
+                c.drawBitmap(db, null, new RectF(ox, oy, ox + bw, oy + bh), bp);
+                float[] qd = DES_Q[di];
+                float[] dst = new float[8];
+                for (int i = 0; i < 4; i++) {
+                    dst[i * 2] = ox + qd[i * 2] * bw;
+                    dst[i * 2 + 1] = oy + qd[i * 2 + 1] * bh;
+                }
+                float qw = (qd[2] - qd[0]) * ar, qh = qd[7] - qd[1];
+                float dh = 100f, dw = dh * qw / qh;
                 c.save();
-                
-                c.drawBitmap(rb, null, new RectF(ox, oy, ox + rw, oy + rh), null);
-                float sc = rw / rb.getWidth();
-                String num = L.num(count);
-                tp.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD));
-                float ts = 64;
-                tp.setTextSize(ts);
-                float tw = tp.measureText(num);
-                if (tw > 190) ts = ts * 190 / tw;
-                tp.setTextSize(ts);
                 Matrix mx = new Matrix();
-                mx.setPolyToPoly(new float[]{0, 0, 200, 0, 200, 80, 0, 80}, 0, new float[]{
-                        ox + 182 * sc, oy + 68 * sc, ox + 312 * sc, oy + 76 * sc,
-                        ox + 308 * sc, oy + 133 * sc, ox + 180 * sc, oy + 127 * sc}, 0, 4);
+                mx.setPolyToPoly(new float[]{0, 0, dw, 0, dw, dh, 0, dh}, 0, dst, 0, 4);
                 c.concat(mx);
-                tp.setColor(0xFFFFFFFF);
-                tp.setShadowLayer(8, 0, 0, 0xFFBFFFE0);
-                c.drawText(num, 100, 40 - (tp.ascent() + tp.descent()) / 2f, tp);
-                tp.setShadowLayer(0, 0, 0, 0);
-                tp.setTypeface(k.strong);
+                drawSeg(c, String.format(java.util.Locale.US, "%04d", count), dw, dh, DES_COL[di]);
                 c.restore();
             }
             c.restore();
+            float barY = Math.min(h - k.dp(24), oy + bh + k.dp(8));
+            if (g > 0) {
+                float bw2 = Math.min(w * 0.5f, k.dp(180));
+                bp.setStyle(Paint.Style.FILL);
+                bp.setColor(0x33FFFFFF);
+                c.drawRoundRect(new RectF(cx - bw2 / 2, barY, cx + bw2 / 2, barY + k.dp(4)), k.dp(2), k.dp(2), bp);
+                bp.setColor(0xFFFFE27A);
+                c.drawRoundRect(new RectF(cx - bw2 / 2, barY, cx - bw2 / 2 + bw2 * Math.min(1f, count / (float) g), barY + k.dp(4)), k.dp(2), k.dp(2), bp);
+            }
             // one small line under the button: goal and rounds
             tp.setColor(0xCCFFFFFF);
             tp.setTextSize(sp(11.5f));
             String info = "/ " + (g > 0 ? L.num(g) : "\u221E") + "   \u00B7   " + L.f("tas_rounds", L.num(rounds()));
-            c.drawText(info, cx, Math.min(h - k.dp(8), ncy + rr * 1.14f + k.dp(16)), tp);
+            c.drawText(info, cx, Math.min(h - k.dp(6), barY + k.dp(20)), tp);
             if (plus > 0.02f) {
                 tp.setColor(0xFFFFE27A);
                 tp.setAlpha((int) (255 * plus));
                 tp.setTextSize(sp(20));
-                c.drawText("+1", cx + rr * 0.95f, ncy - rr * 0.8f - (1f - plus) * k.dp(26), tp);
+                c.drawText("+1", cx + rr * 0.7f, ncy - rr * 0.8f - (1f - plus) * k.dp(26), tp);
                 tp.setAlpha(255);
                 bp.setStyle(Paint.Style.FILL);
                 for (int q = 0; q < 10; q++) {
