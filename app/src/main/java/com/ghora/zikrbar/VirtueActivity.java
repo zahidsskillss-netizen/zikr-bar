@@ -24,11 +24,11 @@ public class VirtueActivity extends Activity {
         Kit k = new Kit(this);
         Theme.window(this);
         int idx = Math.max(0, Math.min(getIntent().getIntExtra(EXTRA_INDEX, 0), VirtueData.CARDS.length - 1));
-        String[] card = VirtueData.CARDS[idx];
+        final int cardIdx = idx;
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL); // the text is Pashto
+        root.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.setPadding(0, 0, 0, k.dp(32));
 
         LinearLayout h = new LinearLayout(this);
@@ -44,8 +44,9 @@ public class VirtueActivity extends Activity {
         h.addView(back, bp);
         root.addView(h);
 
-        LinearLayout c = k.card("✦", card[0], null);
-        for (String para : card[2].split("\n\n|\n")) {
+        LinearLayout c = k.card("✦", VirtueData.title(this, cardIdx), null);
+        c.addView(startButton(k, cardIdx), k.topMargin(10));
+        for (String para : VirtueData.full(this, cardIdx).split("\n\n|\n")) {
             if (para.trim().isEmpty()) continue;
             TextView t;
             if (para.startsWith("#")) {
@@ -61,7 +62,7 @@ public class VirtueActivity extends Activity {
                 t.setLineSpacing(0, 1.5f);
                 t.setPadding(0, k.dp(6), 0, 0);
             }
-            t.setTextDirection(View.TEXT_DIRECTION_RTL);
+            if (!para.startsWith("@")) t.setTextDirection(L.rtl() ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
             t.setGravity(Gravity.START);
             c.addView(t, k.matchWrap());
         }
@@ -70,5 +71,25 @@ public class VirtueActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(root);
         setContentView(scroll);
+    }
+
+    /** The button that takes the dhikr of this card to the Tasbih, after choosing how many times. */
+    private View startButton(Kit k, final int cardIdx) {
+        TextView b = k.strong("\u25B6  " + VirtueData.startLabel(this, cardIdx), 16, 0xFFFFFFFF);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(k.dp(10), k.dp(13), k.dp(10), k.dp(14));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), k.rounded(GREEN, 18, 0), null));
+        b.setOnClickListener(v -> {
+            final int[] counts = VirtueData.COUNTS[cardIdx];
+            String[] labels = new String[counts.length];
+            for (int i = 0; i < counts.length; i++) labels[i] = L.num(counts[i]) + "  \u00D7";
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(VirtueData.howMany(this))
+                    .setItems(labels, (d, which) -> startActivity(new android.content.Intent(this, TasbihActivity.class)
+                            .putExtra(TasbihActivity.EXTRA_PHRASE, VirtueData.PHRASE[cardIdx])
+                            .putExtra(TasbihActivity.EXTRA_GOAL, counts[which])))
+                    .show();
+        });
+        return b;
     }
 }

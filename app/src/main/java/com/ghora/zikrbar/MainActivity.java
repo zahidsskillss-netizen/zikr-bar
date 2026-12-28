@@ -1669,7 +1669,7 @@ public class MainActivity extends Activity {
         root.addView(top, k.topMargin(6));
 
         root.addView(featureStrip(), k.topMargin(14));
-        root.addView(L.lang == L.PS ? virtueCard() : homeNowCard(), k.topMargin(14));
+        root.addView(virtueCard(), k.topMargin(14));
 
         LinearLayout r1 = new LinearLayout(this);
         r1.setOrientation(LinearLayout.HORIZONTAL);
@@ -1686,7 +1686,8 @@ public class MainActivity extends Activity {
                 v -> startActivity(new Intent(this, SectionActivity.class).putExtra("section", "tasbih"))), gridLp());
         if (L.lang == L.PS) r2.addView(gridCard(R.drawable.i3_pray, null, "words", L.t("sw_title"), 0, 0xFFFBF0D2,
                 v -> startActivity(new Intent(this, SalahWordsActivity.class))), gridLp());
-        else r2.addView(new View(this), gridLp());
+        else r2.addView(gridCard(R.drawable.i3_pray, null, "duas", L.t("tile_duas"), 0, 0xFFFBF0D2,
+                v -> startActivity(new Intent(this, DuaActivity.class))), gridLp());
         root.addView(r2, k.topMargin(14));
 
         LinearLayout r3 = new LinearLayout(this);
@@ -1723,11 +1724,11 @@ public class MainActivity extends Activity {
 
     /** The big card on top: virtues (Ikhlas, durood, repentance, ...) that change every 2 seconds, sliding in from the left. */
     private View virtueCard() {
-        final String[][] cards = VirtueData.CARDS;
+        final int total = VirtueData.count();
         final LinearLayout c = whiteCard(28);
         c.setPadding(k.dp(18), k.dp(14), k.dp(18), k.dp(16));
         c.setClipChildren(true);
-        c.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        c.setLayoutDirection(L.rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
 
         final LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1740,15 +1741,15 @@ public class MainActivity extends Activity {
         sub.setPadding(0, k.dp(10), 0, 0);
         final TextView dots = k.strong("", 12, W_MUTED);
         dots.setPadding(0, k.dp(8), 0, 0);
-        title.setTextDirection(View.TEXT_DIRECTION_RTL);
-        sub.setTextDirection(View.TEXT_DIRECTION_RTL);
+        title.setTextDirection(L.rtl() ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
+        sub.setTextDirection(L.rtl() ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
         title.setGravity(Gravity.START);
         sub.setGravity(Gravity.START);
         dots.setGravity(Gravity.CENTER);
         body.addView(title);
         body.addView(sub);
         body.addView(dots);
-        TextView b = k.strong("ټوله ولولئ  \u2190", 16, 0xFFFFFFFF);
+        TextView b = k.strong(VirtueData.more(this) + (L.rtl() ? "  \u2190" : "  \u2192"), 16, 0xFFFFFFFF);
         b.setGravity(Gravity.CENTER);
         b.setPadding(0, k.dp(13), 0, k.dp(14));
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), fill(W_BTN, 18), null));
@@ -1756,11 +1757,10 @@ public class MainActivity extends Activity {
         c.addView(body);
 
         final Runnable fill = () -> {
-            String[] cd = cards[virtueIdx];
-            title.setText(cd[0]);
-            sub.setText(cd[1]);
+            title.setText(VirtueData.title(this, virtueIdx));
+            sub.setText(VirtueData.shortText(this, virtueIdx));
             StringBuilder d = new StringBuilder();
-            for (int i = 0; i < cards.length; i++) d.append(i == virtueIdx ? "\u25CF " : "\u25CB ");
+            for (int i = 0; i < total; i++) d.append(i == virtueIdx ? "\u25CF " : "\u25CB ");
             dots.setText(d.toString().trim());
         };
         fill.run();
@@ -1775,7 +1775,7 @@ public class MainActivity extends Activity {
                 // every 6 seconds: the card slides out to the right, the next one comes in from the left
                 final float w = c.getWidth();
                 body.animate().translationX(w).alpha(0f).setDuration(260).withEndAction(() -> {
-                    virtueIdx = (virtueIdx + 1) % cards.length;
+                    virtueIdx = (virtueIdx + 1) % total;
                     fill.run();
                     body.setTranslationX(-w);
                     body.animate().translationX(0f).alpha(1f).setDuration(260).start();

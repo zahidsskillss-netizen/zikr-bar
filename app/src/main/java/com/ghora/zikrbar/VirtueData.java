@@ -4,6 +4,7 @@ package com.ghora.zikrbar;
 final class VirtueData {
     private VirtueData() {}
 
+
     static final String[][] CARDS = {
         {"د سورة الاخلاص فضیلت",
          "د قرآن درېیمه برخه: ﴿قُلْ هُوَ اللّٰهُ أَحَدٌ﴾ د قرآن کریم له درېیمې برخې سره برابر دی. چا چې دا لس ځله ولوست، په جنت کې به ورته کور جوړ شي.",
@@ -27,4 +28,125 @@ final class VirtueData {
          "«علماء د پېغمبرانو وارثان دي.» (ابو داود، ترمذي)",
          "#د علماوو مقام\n@﴿إِنَّمَا يَخْشَى اللَّهَ مِنْ عِبَادِهِ الْعُلَمَاءُ﴾\nد الله تعالی له بندګانو څخه یوازې پوهان له هغه څخه ویره لري. (فاطر ۲۸)\n@«الْعُلَمَاءُ وَرَثَةُ الْأَنْبِيَاءِ»\nرسول الله ﷺ فرمایلي: علماء د پېغمبرانو وارثان دي. (ابو داود، ترمذي)\n#د طالب علم احترام\n@«إِنَّ الْمَلَائِكَةَ لَتَضَعُ أَجْنِحَتَهَا لِطَالِبِ الْعِلْمِ رِضًا بِمَا يَصْنَعُ»\nفرښتې د طالب علم له خوشحالۍ سره خپل وزرونه ورته غوړوي. (ابو داود، ترمذي)\nد دې موضوع نور تفصیل او واقعات د «اصلاحي مدلل تقریرونه» په لومړي ټوک کې د علماوو او طالبانو د مقام په برخه کې دي."},
     };
+
+    // ---------------------------------------------------------------- languages other than Pashto
+    private static final String AY_IKHLAS = "قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ";
+    private static final String HD_DUROOD = "«مَنْ صَلَّى عَلَيَّ صَلَاةً، صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»";
+    private static final String HD_AWLA = "«إِنَّ أَوْلَى النَّاسِ بِي يَوْمَ الْقِيَامَةِ أَكْثَرُهُمْ عَلَيَّ صَلَاةً»";
+    private static final String DUROOD_FULL = "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ";
+    private static final String AY_ZUMAR = "﴿قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا﴾";
+    private static final String HD_TAIB = "«التَّائِبُ مِنَ الذَّنْبِ كَمَنْ لَا ذَنْبَ لَهُ»";
+    private static final String HD_KULLU = "«كُلُّ ابْنِ آدَمَ خَطَّاءٌ، وَخَيْرُ الْخَطَّائِينَ التَّوَّابُونَ»";
+    private static final String ISTIGHFAR_LONG = "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ وَأَتُوبُ إِلَيْهِ";
+    private static final String HD_RAHMA = "«إِنَّ رَحْمَتِي سَبَقَتْ غَضَبِي»";
+    private static final String HD_NUKTA = "«إِنَّ الْعَبْدَ إِذَا أَخْطَأَ خَطِيئَةً نُكِتَتْ فِي قَلْبِهِ نُكْتَةٌ سَوْدَاءُ، فَإِذَا هُوَ نَزَعَ وَاسْتَغْفَرَ وَتَابَ سُقِلَ قَلْبُهُ»";
+    private static final String AY_SHURA = "﴿وَمَا أَصَابَكُم مِّن مُّصِيبَةٍ فَبِمَا كَسَبَتْ أَيْدِيكُمْ وَيَعْفُو عَن كَثِيرٍ﴾";
+    private static final String HD_MOBIQAT = "«اجْتَنِبُوا السَّبْعَ الْمُوبِقَاتِ»";
+    private static final String HD_SALAKA = "«مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ»";
+    private static final String HD_YURID = "«مَنْ يُرِدِ اللَّهُ بِهِ خَيْرًا يُفَقِّهْهُ فِي الدِّينِ»";
+    private static final String DUA_ILM = "رَبِّ زِدْنِي عِلْمًا";
+    private static final String AY_FATIR = "﴿إِنَّمَا يَخْشَى اللَّهَ مِنْ عِبَادِهِ الْعُلَمَاءُ﴾";
+    private static final String HD_ULAMA = "«الْعُلَمَاءُ وَرَثَةُ الْأَنْبِيَاءِ»";
+    private static final String HD_MALA = "«إِنَّ الْمَلَائِكَةَ لَتَضَعُ أَجْنِحَتَهَا لِطَالِبِ الْعِلْمِ رِضًا بِمَا يَصْنَعُ»";
+    private static final String DUA_NAFA = "اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي وَعَلِّمْنِي مَا يَنْفَعُنِي وَزِدْنِي عِلْمًا";
+
+    /** Page layout of each card: h = heading, p = text (translated, by key), a = Arabic (as is). */
+    private static final String[][] LAYOUT = {
+            {"h:vt1_h1", "a:" + AY_IKHLAS, "p:vt1_p1", "h:vt1_h2", "p:vt1_p2", "h:vt1_h3", "p:vt1_p3", "h:vt1_h4", "p:vt1_p4"},
+            {"h:vt2_h1", "a:" + HD_DUROOD, "p:vt2_p1", "h:vt2_h2", "p:vt2_p2", "h:vt2_h3", "a:" + HD_AWLA, "p:vt2_p3", "h:vt2_h4", "a:" + DUROOD_FULL},
+            {"h:vt3_h1", "a:" + AY_ZUMAR, "p:vt3_p1", "h:vt3_h2", "a:" + HD_TAIB, "p:vt3_p2", "a:" + HD_KULLU, "p:vt3_p3", "h:vt3_h3", "p:vt3_p4", "h:vt3_h4", "a:" + ISTIGHFAR_LONG},
+            {"h:vt4_h1", "a:" + HD_RAHMA, "p:vt4_p1", "h:vt4_h2", "p:vt4_p2", "h:vt4_h3", "p:vt4_p3"},
+            {"h:vt5_h1", "a:" + HD_NUKTA, "p:vt5_p1", "h:vt5_h2", "a:" + AY_SHURA, "p:vt5_p2", "h:vt5_h3", "a:" + HD_MOBIQAT, "p:vt5_p3"},
+            {"h:vt6_h1", "a:" + HD_SALAKA, "p:vt6_p1", "a:" + HD_YURID, "p:vt6_p2", "h:vt6_h2", "a:" + DUA_ILM},
+            {"h:vt7_h1", "a:" + AY_FATIR, "p:vt7_p1", "a:" + HD_ULAMA, "p:vt7_p2", "h:vt7_h2", "a:" + HD_MALA, "p:vt7_p3", "h:vt6_h2", "a:" + DUA_NAFA},
+    };
+
+    /** What the Tasbih says for each card, and the numbers offered. */
+    static final String[] PHRASE = {
+            AY_IKHLAS,
+            "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+            "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+            "يَا رَحْمَنُ يَا رَحِيمُ",
+            "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+            DUA_ILM,
+            DUA_NAFA,
+    };
+    static final int[][] COUNTS = {
+            {3, 10, 20, 30, 100},
+            {10, 33, 100, 200, 300, 500, 1000},
+            {3, 10, 33, 70, 100},
+            {10, 33, 100},
+            {3, 10, 33, 70, 100},
+            {10, 33, 100},
+            {10, 33, 100},
+    };
+    private static final String[] BTN_KEY = {"vt1_b", "vt2_b", "vt_b_ist", "vt_b_dua", "vt_b_ist", "vt_b_dua", "vt_b_dua"};
+    private static final String[] BTN_PS = {"د سورة الاخلاص لوستل پیل کړه", "د درود ویل پیل کړه", "استغفار پیل کړه", "دا دعا پیل کړه", "استغفار پیل کړه", "دا دعا پیل کړه", "دا دعا پیل کړه"};
+
+    private static java.util.HashMap<String, String> tr;
+    private static int trLang = -1;
+
+    private static synchronized void load(android.content.Context c) {
+        if (trLang == L.lang && tr != null) return;
+        trLang = L.lang;
+        tr = new java.util.HashMap<>();
+        if (L.lang == L.PS) return;
+        try (java.io.InputStream in = c.getAssets().open("virtue/" + L.CODES[L.lang] + ".json")) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+            org.json.JSONObject o = new org.json.JSONObject(b.toString("UTF-8"));
+            java.util.Iterator<String> it = o.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                tr.put(k, o.optString(k));
+            }
+        } catch (Exception ignored) {
+            // no file for this language: nothing to show
+        }
+    }
+
+    private static String t(android.content.Context c, String key) {
+        load(c);
+        String v = tr.get(key);
+        return v == null ? "" : v;
+    }
+
+    static int count() {
+        return CARDS.length;
+    }
+
+    static String title(android.content.Context c, int i) {
+        return L.lang == L.PS ? CARDS[i][0] : t(c, "vt" + (i + 1) + "_t");
+    }
+
+    static String shortText(android.content.Context c, int i) {
+        return L.lang == L.PS ? CARDS[i][1] : t(c, "vt" + (i + 1) + "_s");
+    }
+
+    static String more(android.content.Context c) {
+        return L.lang == L.PS ? "ټوله ولولئ" : t(c, "vt_more");
+    }
+
+    static String howMany(android.content.Context c) {
+        return L.lang == L.PS ? "څو ځله؟" : t(c, "vt_howmany");
+    }
+
+    static String startLabel(android.content.Context c, int i) {
+        return L.lang == L.PS ? BTN_PS[i] : t(c, BTN_KEY[i]);
+    }
+
+    /** The full page text, in the marker format VirtueActivity reads (# heading, @ Arabic, plain text). */
+    static String full(android.content.Context c, int i) {
+        if (L.lang == L.PS) return CARDS[i][2];
+        StringBuilder b = new StringBuilder();
+        for (String tok : LAYOUT[i]) {
+            String kind = tok.substring(0, 1), v = tok.substring(2);
+            String line = kind.equals("a") ? "@" + v : (kind.equals("h") ? "#" : "") + t(c, v);
+            if (b.length() > 0) b.append("\n\n");
+            b.append(line);
+        }
+        return b.toString();
+    }
 }

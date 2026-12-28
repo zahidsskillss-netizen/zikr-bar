@@ -42,7 +42,8 @@ public class TasbihActivity extends Activity {
 
     static int D_BG = 0xFF0D1B18, D_BG2 = 0xFF0F2B27, D_CARD = 0xFF1A2724, D_HEAD = 0xFF0F2A1C;
     static int D_TEXT = Theme.ov(0xFF), D_MUTED = Theme.ov(0x99), D_ACCENT = 0xFF63D3A0, D_GOLD = 0xFFE9C46A;
-    static final int[] GOALS = {7, 10, 33, 41, 99, 100, 313, 500, 1000, 0};
+    static final int[] GOALS = {3, 7, 10, 20, 30, 33, 41, 70, 99, 100, 200, 300, 313, 500, 1000, 0};
+    static final String EXTRA_PHRASE = "phrase", EXTRA_GOAL = "goal";
 
     private Kit k;
     private List<String> list;
@@ -70,6 +71,21 @@ public class TasbihActivity extends Activity {
         list = Prefs.list(this);
         idx = Math.floorMod(sp().getInt("idx", 0), list.size());
         space = sp().getBoolean("space", true);
+        String ph = getIntent().getStringExtra(EXTRA_PHRASE);
+        if (ph != null) { // opened from a virtue card: this dhikr, with the chosen goal, counting from zero
+            int goalNew = getIntent().getIntExtra(EXTRA_GOAL, 0);
+            getIntent().removeExtra(EXTRA_PHRASE);
+            int at = list.indexOf(ph);
+            if (at < 0) {
+                list.add(ph);
+                Prefs.setList(this, list);
+                list = Prefs.list(this);
+                at = Math.max(0, list.indexOf(ph));
+            }
+            idx = at;
+            sp().edit().putInt("idx", idx).putInt("goal", goalNew > 0 ? goalNew : goal())
+                    .putInt("c_" + key(), 0).apply();
+        }
         Sfx.prepare(this);
 
         LinearLayout root = new LinearLayout(this);
