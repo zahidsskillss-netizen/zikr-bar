@@ -453,6 +453,7 @@ public class MainActivity extends Activity {
                 {"\uD83D\uDD13", "unlock", L.t("c_unl_t")},
                 {"\uD83D\uDCD6", "words", L.t("sw_title")},
                 {"\u2699\uFE0F", "health", L.t("hl_t")},
+                {"\u2B50", "rate", L.t("rate_tile")},
                 {"\u2764", "support", L.t("ad_btn")}};
         final HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
@@ -1946,6 +1947,7 @@ public class MainActivity extends Activity {
         else if (id.equals("tasks")) startActivity(new Intent(this, TasksActivity.class));
         else if (id.equals("health")) startActivity(new Intent(this, HealthActivity.class));
         else if (id.equals("support")) SupportActivity.open(this);
+        else if (id.equals("rate")) RateManager.rateNow(this);
         else if (id.equals("prayer")) startActivity(new Intent(this, PrayerActivity.class));
         else if (id.equals("qibla")) startActivity(new Intent(this, QiblaActivity.class));
         else if (id.equals("duas")) startActivity(new Intent(this, DuaActivity.class));

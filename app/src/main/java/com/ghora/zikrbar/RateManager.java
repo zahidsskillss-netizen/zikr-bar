@@ -18,13 +18,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Asks once for stars / a Google Play review after about one hour of real use of the app.
+ * Asks once for stars / a Google Play review after about 10 minutes of real use of the app.
  * Use time is counted only while one of the app's pages is on screen. If the person closes the box,
  * it comes back at most twice more, never sooner than 3 days apart. After a star is tapped it never returns.
  */
 final class RateManager {
 
-    private static final long NEED_MS = 60 * 60_000L;
+    private static final long NEED_MS = 10 * 60_000L;
     private static final long GAP_MS = 3 * 24 * 3600_000L;
     private static final long SESSION_CAP_MS = 20 * 60_000L;
     private static final int MAX_ASKS = 3;
@@ -64,10 +64,14 @@ final class RateManager {
     }
 
     private static void show(final Activity a) {
+        show(a, false);
+    }
+
+    private static void show(final Activity a, boolean manual) {
         if (showing) return;
         showing = true;
         final SharedPreferences sp = Prefs.sp(a);
-        sp.edit().putInt("rateAsked", sp.getInt("rateAsked", 0) + 1).putLong("rateLast", System.currentTimeMillis()).apply();
+        if (!manual) sp.edit().putInt("rateAsked", sp.getInt("rateAsked", 0) + 1).putLong("rateLast", System.currentTimeMillis()).apply();
 
         Kit k = new Kit(a);
         final int ink = 0xFF0F3D2E, gold = 0xFFE8B923, grey = 0xFFC9C4B4;
@@ -132,7 +136,7 @@ final class RateManager {
                 try { Toast.makeText(a.getApplicationContext(), L.t("rate_thanks"), Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
                     try { dlg.dismiss(); } catch (Throwable ignored) { }
-                    openStore(a);
+                    review(a);
                 }, 450);
             });
             stars[i] = s;
@@ -147,6 +151,28 @@ final class RateManager {
             if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         } catch (Throwable e) {
             showing = false;
+        }
+    }
+
+    /** The home shortcut: the same box, any time (the stars are not blocked by the "already rated" flag). */
+    static void rateNow(Activity a) {
+        show(a, true);
+    }
+
+    /** Google's own review card inside the app; if it does not appear (quota) the store page is opened. */
+    static void review(final Activity a) {
+        try {
+            final com.google.android.play.core.review.ReviewManager m = com.google.android.play.core.review.ReviewManagerFactory.create(a);
+            m.requestReviewFlow().addOnCompleteListener(t -> {
+                if (!t.isSuccessful() || a.isFinishing() || a.isDestroyed()) { openStore(a); return; }
+                final long t0 = System.currentTimeMillis();
+                m.launchReviewFlow(a, t.getResult()).addOnCompleteListener(x -> {
+                    // finishing at once means Google showed nothing (quota): take the person to the store page instead
+                    if (System.currentTimeMillis() - t0 < 900 && !a.isFinishing() && !a.isDestroyed()) openStore(a);
+                });
+            });
+        } catch (Throwable e) {
+            openStore(a);
         }
     }
 
