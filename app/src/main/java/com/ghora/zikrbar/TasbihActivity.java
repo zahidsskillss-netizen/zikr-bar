@@ -661,23 +661,9 @@ public class TasbihActivity extends Activity {
     }
 
     // ================================================================ beads on a string, like a real tasbih
-    static final int[] DES_RES = {R.drawable.btn_d1, R.drawable.btn_d2, R.drawable.btn_d3, R.drawable.btn_d4,
-            R.drawable.btn_d5, R.drawable.btn_d6, R.drawable.btn_d7, R.drawable.btn_d8};
-    static final float[][] DES_Q = {
-            {0.3751f, 0.4275f, 0.8913f, 0.4275f, 0.8913f, 0.5456f, 0.3751f, 0.5456f},
-            {0.4501f, 0.4583f, 0.8773f, 0.4583f, 0.8773f, 0.5474f, 0.4501f, 0.5474f},
-            {0.2495f, 0.1172f, 0.6552f, 0.1444f, 0.6451f, 0.2443f, 0.2394f, 0.2171f},
-            {0.3080f, 0.0640f, 0.7059f, 0.1177f, 0.6854f, 0.2154f, 0.2875f, 0.1618f},
-            {0.4698f, 0.2124f, 0.8580f, 0.1978f, 0.8642f, 0.3046f, 0.4759f, 0.3191f},
-            {0.5062f, 0.4532f, 0.8355f, 0.4547f, 0.8343f, 0.5193f, 0.5050f, 0.5178f},
-            {0.4244f, 0.0343f, 0.7707f, 0.1040f, 0.7197f, 0.2393f, 0.3734f, 0.1696f},
-            {0.4390f, 0.2016f, 0.8508f, 0.1855f, 0.8567f, 0.2980f, 0.4450f, 0.3141f}};
-    static final int[] DES_COL = {0xFF46FF82, 0xFFFFBE19, 0xFFFFFFFF, 0xFF5AFF96, 0xFF46FF78, 0xFF96FFD7, 0xFF6EFFAF, 0xFF64FFAA};
-    static final float[] DES_AR = {0.5580f, 0.5432f, 0.8146f, 0.8007f, 0.8071f, 0.5158f, 0.7310f, 0.8604f};
-
     int design() {
         int d = sp().getInt("design", 0);
-        return d < 0 || d > 7 ? 0 : d;
+        return BtnDesigns.valid(d);
     }
 
     void pickDesign() {
@@ -685,12 +671,12 @@ public class TasbihActivity extends Activity {
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(k.dp(8), k.dp(8), k.dp(8), k.dp(8));
         final AlertDialog[] dlg = new AlertDialog[1];
-        for (int r = 0; r < 2; r++) {
+        for (int r = 0; r < 3; r++) {
             LinearLayout row = new LinearLayout(this);
-            for (int q = 0; q < 4; q++) {
-                final int idx = r * 4 + q;
+            for (int q = 0; q < 3; q++) {
+                final int idx = r * 3 + q;
                 android.widget.ImageView iv = new android.widget.ImageView(this);
-                iv.setImageResource(DES_RES[idx]);
+                iv.setImageResource(BtnDesigns.RES[idx]);
                 iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
                 iv.setPadding(k.dp(3), k.dp(3), k.dp(3), k.dp(3));
                 iv.setBackground(k.rounded(idx == design() ? 0x55FFE27A : 0x22FFFFFF, 12, idx == design() ? 0xFFFFE27A : 0));
@@ -699,7 +685,7 @@ public class TasbihActivity extends Activity {
                     if (dlg[0] != null) dlg[0].dismiss();
                     recreate();
                 });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, k.dp(96), 1);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, k.dp(110), 1);
                 lp.setMargins(k.dp(3), k.dp(3), k.dp(3), k.dp(3));
                 row.addView(iv, lp);
             }
@@ -721,51 +707,6 @@ public class TasbihActivity extends Activity {
             super(c);
             tp.setTextAlign(Paint.Align.CENTER);
             tp.setTypeface(k.strong);
-        }
-
-        private final Bitmap[] desBmp = new Bitmap[8];
-
-        Bitmap designBmp(int i) {
-            if (desBmp[i] == null) desBmp[i] = android.graphics.BitmapFactory.decodeResource(getResources(), DES_RES[i]);
-            return desBmp[i];
-        }
-
-        private final boolean[][] SEG = {
-                {true, true, true, true, true, true, false}, {false, true, true, false, false, false, false},
-                {true, true, false, true, true, false, true}, {true, true, true, true, false, false, true},
-                {false, true, true, false, false, true, true}, {true, false, true, true, false, true, true},
-                {true, false, true, true, true, true, true}, {true, true, true, false, false, false, false},
-                {true, true, true, true, true, true, true}, {true, true, true, true, false, true, true}};
-
-        void drawSeg(Canvas c, String t, float dw, float dh, int col) {
-            int n = t.length();
-            float cw = dw / n, pad = cw * 0.16f, th = Math.min(cw, dh) * 0.13f;
-            float dgh = dh * 0.74f, top = (dh - dgh) / 2f, slant = 0.08f;
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            for (int pass = 0; pass < 3; pass++) {
-                for (int i = 0; i < n; i++) {
-                    int d = t.charAt(i) - '0';
-                    float x0 = i * cw + pad, x1 = (i + 1) * cw - pad, y0 = top, y1 = top + dgh, ym = (y0 + y1) / 2f, g2 = th * 0.9f;
-                    float[][] SL = {
-                            {x0 + g2, y0, x1 - g2, y0}, {x1, y0 + g2, x1, ym - g2 / 2}, {x1, ym + g2 / 2, x1, y1 - g2},
-                            {x0 + g2, y1, x1 - g2, y1}, {x0, ym + g2 / 2, x0, y1 - g2}, {x0, y0 + g2, x0, ym - g2 / 2},
-                            {x0 + g2, ym, x1 - g2, ym}};
-                    for (int q = 0; q < 7; q++) {
-                        boolean on = SEG[d][q];
-                        if (pass < 2 && !on) continue;
-                        if (pass == 2 && on) {
-                            continue;
-                        }
-                        p.setStrokeWidth(pass == 0 ? th * 2.6f : th);
-                        int a = pass == 0 ? 0x40 : 0xFF;
-                        if (pass == 2) { a = 0x14; p.setStrokeWidth(th); }
-                        p.setColor((col & 0x00FFFFFF) | (a << 24));
-                        float sk = slant * dgh;
-                        c.drawLine(SL[q][0] + sk * (1f - (SL[q][1] - y0) / dgh), SL[q][1], SL[q][2] + sk * (1f - (SL[q][3] - y0) / dgh), SL[q][3], p);
-                    }
-                }
-            }
         }
 
         @Override
@@ -851,10 +792,9 @@ public class TasbihActivity extends Activity {
 
             // the tap button: the chosen 3D counter design with a live 7-segment count on its screen
             int di = design();
-            Bitmap db = designBmp(di);
             float areaTop = h * 0.285f, areaBot = h - k.dp(34);
             float availH = Math.max(k.dp(80), areaBot - areaTop), availW = w * 0.86f;
-            float ar = DES_AR[di];
+            float ar = BtnDesigns.AR[di];
             float bh = Math.min(availH, availW / ar), bw = bh * ar;
             float ncy = areaTop + availH / 2f;
             float rr = bh / 2f;
@@ -862,26 +802,7 @@ public class TasbihActivity extends Activity {
             c.save();
             c.scale(press, press, cx, ncy);
             float ox = cx - bw / 2f, oy = ncy - bh / 2f - plus * k.dp(3);
-            if (db != null) {
-                bp.setStyle(Paint.Style.FILL);
-                bp.setShader(null);
-                bp.setFilterBitmap(true);
-                c.drawBitmap(db, null, new RectF(ox, oy, ox + bw, oy + bh), bp);
-                float[] qd = DES_Q[di];
-                float[] dst = new float[8];
-                for (int i = 0; i < 4; i++) {
-                    dst[i * 2] = ox + qd[i * 2] * bw;
-                    dst[i * 2 + 1] = oy + qd[i * 2 + 1] * bh;
-                }
-                float qw = (qd[2] - qd[0]) * ar, qh = qd[7] - qd[1];
-                float dh = 100f, dw = dh * qw / qh;
-                c.save();
-                Matrix mx = new Matrix();
-                mx.setPolyToPoly(new float[]{0, 0, dw, 0, dw, dh, 0, dh}, 0, dst, 0, 4);
-                c.concat(mx);
-                drawSeg(c, String.format(java.util.Locale.US, "%04d", count), dw, dh, DES_COL[di]);
-                c.restore();
-            }
+            BtnDesigns.draw(c, getResources(), di, ox, oy, bw, bh, count, bp);
             c.restore();
             float barY = Math.min(h - k.dp(24), oy + bh + k.dp(8));
             if (g > 0) {

@@ -18,7 +18,7 @@ import android.view.View;
 public class TasbihView extends View {
 
     /** The designs offered, in picker order (ids; 6–8 are the white, gold and black ring counters). */
-    static final int[] STYLES = {40, 41, 42, 43, 44, 45, 35, 32, 33, 10, 11, 12, 13, 14};
+    static final int[] STYLES = {50, 51, 52, 53, 54, 55, 56, 57, 58, 40, 41, 42, 43, 44, 45, 35, 32, 33, 10, 11, 12, 13, 14};
     static final int COUNT = STYLES.length;
 
     static String name(int id) {
@@ -237,6 +237,14 @@ public class TasbihView extends View {
                 h = pillH(15) + dp(2) + (pb == null ? 100 : pb.getHeight()) * sc;
                 break;
             }
+            case 50: case 51: case 52: case 53: case 54: case 55: case 56: case 57: case 58: {
+                float ar = BtnDesigns.AR[style - 50];
+                float side = dp(165);
+                float bh = ar >= 1 ? side / ar : side;
+                w = bh * ar;
+                h = pillH(15) + dp(2) + bh;
+                break;
+            }
             case 15:
             case 16:
             case 17:
@@ -296,6 +304,7 @@ public class TasbihView extends View {
             case 43:
             case 44:
             case 45: drawPhoto(c, w, style - 27); break;
+            case 50: case 51: case 52: case 53: case 54: case 55: case 56: case 57: case 58: drawBtn3d(c, w, style - 50); break;
             case 15:
             case 16:
             case 17: drawTally(c, w, style - 15); break;
@@ -410,6 +419,19 @@ public class TasbihView extends View {
     }
 
     private final android.graphics.Matrix pm = new android.graphics.Matrix();
+
+    private void drawBtn3d(Canvas c, float w, int i) {
+        float cx = w / 2;
+        pill(c, cx, 15, w, 0xB0000000, Color.WHITE);
+        float ar = BtnDesigns.AR[i], side = dp(165);
+        float bh = ar >= 1 ? side / ar : side, bw = bh * ar;
+        float top = pillH(15) + dp(2);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x33000000);
+        r.set(cx - bw * 0.3f, top + bh - dp(3), cx + bw * 0.3f, top + bh + dp(4));
+        c.drawOval(r, p);
+        BtnDesigns.draw(c, getResources(), i, cx - bw / 2, top, bw, bh, count, bp);
+    }
 
     private void drawPhoto(Canvas c, float w, int i) {
         float cx = w / 2;
