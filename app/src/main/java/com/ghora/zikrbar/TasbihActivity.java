@@ -792,11 +792,11 @@ public class TasbihActivity extends Activity {
 
             // the tap button: the chosen 3D counter design with a live 7-segment count on its screen
             int di = design();
-            float areaTop = h * 0.285f, areaBot = h - k.dp(34);
-            float availH = Math.max(k.dp(80), areaBot - areaTop), availW = w * 0.86f;
+            float areaTop = stringY + sag + s * 1.0f + k.dp(14), areaBot = h - k.dp(44);
+            float availH = Math.max(k.dp(80), areaBot - areaTop), availW = w * 0.74f;
             float ar = BtnDesigns.AR[di];
-            float bh = Math.min(availH, availW / ar), bw = bh * ar;
-            float ncy = areaTop + availH / 2f;
+            float bh = Math.min(availH * 0.9f, availW / ar), bw = bh * ar;
+            float ncy = areaTop + availH * 0.55f;
             float rr = bh / 2f;
             float press = 1f - 0.06f * plus;
             c.save();

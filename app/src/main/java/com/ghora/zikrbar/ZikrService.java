@@ -789,7 +789,7 @@ public class ZikrService extends Service {
         tasbih.setOnTouchListener(new View.OnTouchListener() {
             float downX, downY, lastY;
             int startX, startY;
-            boolean moved, longDone, pinching, onText, swiping, roller, onGrip, rolling;
+            boolean moved, longDone, pinching, onText, swiping, roller, onGrip, rolling, onToggle;
             android.view.VelocityTracker vt;
             final Runnable longPress = () -> {
                 longDone = true;
@@ -812,7 +812,8 @@ public class ZikrService extends Service {
                         longDone = false;
                         pinching = false;
                         swiping = false;
-                        onText = tasbih != null && tasbih.isTextHit(e.getX(), e.getY());
+                        onToggle = tasbih != null && tasbih.isToggleHit(e.getX(), e.getY());
+                        onText = tasbih != null && !onToggle && tasbih.isTextHit(e.getX(), e.getY());
                         // side-view roller: rolling counts, and only the small handle under it moves it
                         roller = tasbih != null && tasbih.isRoller();
                         onGrip = roller && tasbih.isGripHit(e.getX(), e.getY());
@@ -825,7 +826,7 @@ public class ZikrService extends Service {
                             vt = android.view.VelocityTracker.obtain();
                             vt.addMovement(e);
                         }
-                        if (!rolling) handler.postDelayed(longPress, 700);
+                        if (!rolling && !onToggle) handler.postDelayed(longPress, 700);
                         return true;
 
                     case MotionEvent.ACTION_POINTER_DOWN:
@@ -905,6 +906,8 @@ public class ZikrService extends Service {
                             } else {
                                 Prefs.setPos(ZikrService.this, lp.x, lp.y);
                             }
+                        } else if (onToggle) {
+                            if (Math.hypot(e.getRawX() - downX, e.getRawY() - downY) <= slop && tasbih != null) tasbih.toggleHidden();
                         } else if (!longDone && !onGrip && Math.hypot(e.getRawX() - downX, e.getRawY() - downY) <= slop) {
                             countOne();
                         }

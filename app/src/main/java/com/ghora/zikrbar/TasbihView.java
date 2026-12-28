@@ -77,6 +77,7 @@ public class TasbihView extends View {
 
     public void setState(int style, String text, int count, int target) {
         style = valid(style);
+        if (!compact && (hideAnim == null || !hideAnim.isRunning())) applyHidden();
         boolean relayout = style != this.style || !text.equals(this.text);
         this.style = style;
         this.text = text;
@@ -154,18 +155,102 @@ public class TasbihView extends View {
         r.set(cx - bw / 2, room - h, cx + bw / 2, room);
         textArea.set(r);
         textArea.offset(dp(PAD), dp(PAD));
+        boolean live = !compact;
+        if (live && hideT >= 0.999f) {
+            textArea.setEmpty();
+            drawToggle(c, cx, room - dp(10), true);
+            return;
+        }
+        int saved = -1;
+        if (live && hideT > 0.001f) {
+            saved = c.save();
+            c.translate(0, hideT * dp(34));
+            c.saveLayerAlpha(r.left - dp(20), r.top - dp(20), r.right + dp(20), r.bottom + dp(40), (int) (255 * (1f - hideT)));
+        }
+        // frosted white glass plate with dark text
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(bg);
-        p.setShadowLayer(dp(4), 0, dp(2), 0x33000000);
         float round = Math.min(h / 2, dp(15));
+        p.setShadowLayer(dp(6), 0, dp(2), 0x40000000);
+        p.setColor(0xDDFFFFFF);
         c.drawRoundRect(r, round, round, p);
         p.clearShadowLayer();
+        p.setShader(new LinearGradient(0, r.top, 0, r.bottom, new int[]{0x66FFFFFF, 0x00FFFFFF, 0x22A0AEC0}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRoundRect(r, round, round, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(1));
+        p.setColor(0xCCFFFFFF);
+        c.drawRoundRect(r, round, round, p);
+        p.setStyle(Paint.Style.FILL);
+        tp.setColor(0xFF1F2933);
         float y = r.top + label.size * (LabelFit.PAD_V + LabelFit.PITCH) / 2;
         for (String line : label.lines) {
             centerText(c, tp, line, cx, y);
             y += label.size * LabelFit.PITCH;
         }
+        if (saved >= 0) {
+            c.restore();
+            c.restoreToCount(saved);
+        }
+        if (live) drawToggle(c, Math.min(r.right + dp(1), w - dp(8)), r.top - dp(2) + hideT * 0, false);
+    }
+
+    // ----- hide / show the dhikr text -----
+    private float hideT;
+    private android.animation.ValueAnimator hideAnim;
+    private final RectF toggleBox = new RectF();
+
+    boolean isHidden() {
+        return Prefs.sp(getContext()).getBoolean("tHide", false);
+    }
+
+    void applyHidden() {
+        hideT = isHidden() ? 1f : 0f;
+    }
+
+    /** Slides the dhikr down out of sight, or back up (the small round button at its corner). */
+    void toggleHidden() {
+        boolean to = !isHidden();
+        Prefs.sp(getContext()).edit().putBoolean("tHide", to).apply();
+        if (hideAnim != null) hideAnim.cancel();
+        hideAnim = android.animation.ValueAnimator.ofFloat(hideT, to ? 1f : 0f);
+        hideAnim.setDuration(240);
+        hideAnim.addUpdateListener(a -> {
+            hideT = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        hideAnim.start();
+    }
+
+    public boolean isToggleHit(float x, float y) {
+        if (compact || toggleBox.isEmpty()) return false;
+        RectF t = new RectF(toggleBox);
+        t.inset(-dp(8), -dp(8));
+        return t.contains(x, y);
+    }
+
+    private void drawToggle(Canvas c, float cx, float cy, boolean plus) {
+        float rad = dp(10);
+        toggleBox.set(cx - rad, cy - rad, cx + rad, cy + rad);
+        toggleBox.offset(dp(PAD), dp(PAD));
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setShadowLayer(dp(3), 0, dp(1), 0x55000000);
+        p.setColor(0xEEFFFFFF);
+        c.drawCircle(cx, cy, rad, p);
+        p.clearShadowLayer();
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(1));
+        p.setColor(0xFFB8C2CC);
+        c.drawCircle(cx, cy, rad, p);
+        p.setStrokeWidth(dp(2));
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(0xFF374151);
+        c.drawLine(cx - dp(4.5f), cy, cx + dp(4.5f), cy, p);
+        if (plus) c.drawLine(cx, cy - dp(4.5f), cx, cy + dp(4.5f), p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+        p.setStyle(Paint.Style.FILL);
     }
 
     private void number(float sizeDp, int color, boolean mono) {
