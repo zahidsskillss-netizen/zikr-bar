@@ -25,7 +25,7 @@ public class InfoActivity extends Activity {
     static final int PAGE_ABOUT = 0, PAGE_DEV = 1;
     static final String WEBSITE = "https://ghoragraphics.com";
 
-    static final String SHARE_LINK = "https://github.com/zahidsskillss-netizen/zikr-bar/releases/latest";
+    static final String SHARE_LINK = "https://play.google.com/store/apps/details?id=com.ghora.zikrbar";
 
     private Kit k;
 

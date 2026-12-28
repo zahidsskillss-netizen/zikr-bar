@@ -315,8 +315,9 @@ public class MainActivity extends Activity {
         top.addView(theme, thp);
         View spacer = new View(this);
         top.addView(spacer, k.weight());
-        TextView share = k.strong("↗  " + L.t("share_now"), 13.5f, GOLD);
-        share.setPadding(k.dp(14), k.dp(6), k.dp(14), k.dp(8));
+        TextView share = k.strong("↗ " + L.t("share"), 11.5f, GOLD);
+        share.setPadding(k.dp(10), k.dp(6), k.dp(10), k.dp(8));
+        share.setSingleLine(true);
         share.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), k.rounded(0x1A000000, 18, 0x66F3E3A5), null));
         share.setOnClickListener(v -> InfoActivity.share(this));
         top.addView(share);
