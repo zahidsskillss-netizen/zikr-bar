@@ -423,11 +423,16 @@ public class BeadTasbihActivity extends Activity {
                 float mixv = clamp(0.15f + 0.85f * top, 0f, 1f);
                 float dk = 1f - 0.55f * smooth(0.8f, 1f, r);
                 float bounce = smooth(0.55f, 0.95f, ny) * smooth(0f, 0.7f, r) * 0.18f;
+                // marbled stone-like swirls inside the glass (lighter veins, a few dark clouds)
+                float wx = fbm(nx * 1.7f + 3f, ny * 1.7f + 9f, seed + 21) * 2f;
+                float mv = fbm(nx * 2.4f + wx, ny * 2.4f - wx, seed + 31);
+                float vein = smooth(0.5f, 0.68f, mv) * (0.35f + 0.65f * top);
+                float cloud = smooth(0.42f, 0.3f, mv) * 0.25f;
                 float[] col = new float[3];
                 for (int i = 0; i < 3; i++) {
                     float deep = bc[i] * 0.16f, light = bc[i] + (1f - bc[i]) * 0.22f;
                     float c0 = (deep * (1f - mixv) + bc[i] * 0.8f * mixv) * st + (light - bc[i] + 0.04f) * glow * 0.55f;
-                    col[i] = clamp(c0 * dk + bc[i] * bounce, 0f, 1f);
+                    col[i] = clamp((c0 * (1f - cloud) + (0.18f + 0.35f * (1f - bc[i])) * vein * (0.4f + 0.6f * bc[i] + 0.3f)) * dk + bc[i] * bounce, 0f, 1f);
                 }
                 float th = (float) Math.atan2(ny, nx);
                 float band = (float) Math.exp(-Math.pow((r - 0.935f) / 0.02f, 2));
