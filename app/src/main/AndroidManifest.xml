@@ -65,6 +65,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".BeadTasbihActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".TasbihActivity"
             android:exported="false"
             android:screenOrientation="portrait" />

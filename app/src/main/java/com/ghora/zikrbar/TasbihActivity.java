@@ -94,6 +94,7 @@ public class TasbihActivity extends Activity {
         root.addView(header());
         root.addView(dhikrCard());
         root.addView(chipRow());
+        root.addView(beadButton());
 
         TextView goalT = k.title(L.t("goal_set"), 18, D_TEXT);
         goalT.setGravity(Gravity.CENTER);
@@ -374,6 +375,25 @@ public class TasbihActivity extends Activity {
         lp.setMargins(0, k.dp(8), 0, 0);
         chipScroll.setLayoutParams(lp);
         return chipScroll;
+    }
+
+    /** Opens the bead tasbih page (100 beads on a string). */
+    private View beadButton() {
+        TextView b = k.strong("\uD83D\uDCFF  " + L.t("bead_t"), 15, 0xFFFFF0B0);
+        b.setGravity(Gravity.CENTER);
+        b.setSingleLine(true);
+        b.setPadding(k.dp(16), k.dp(7), k.dp(16), k.dp(9));
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Kit.GREEN2, Kit.DARK});
+        g.setCornerRadius(k.dp(20));
+        g.setStroke(k.dp(1.6f), Kit.GOLD_LINE);
+        b.setBackground(g);
+        b.setOnClickListener(v -> startActivity(new android.content.Intent(this, BeadTasbihActivity.class)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = k.dp(8);
+        b.setLayoutParams(lp);
+        return b;
     }
 
     private void select(int i, int dir) {
