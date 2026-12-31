@@ -33,16 +33,16 @@ final class Sfx {
     }
 
     static synchronized void bead() {
-        if (pool != null && readyBead) pool.play(bead, 0.9f, 0.9f, 1, 0, 1f);
+        if (pool != null) pool.play(bead, 0.9f, 0.9f, 1, 0, 1f);
     }
 
     /** The wooden click of one bead sliding along the string (bead tasbih page); the pitch varies a little. */
     static synchronized void wood() {
-        if (pool != null && readyWood) pool.play(wood, 1f, 1f, 1, 0, 1f);
+        if (pool != null) pool.play(wood, 1f, 1f, 1, 0, 1f);
     }
 
     static synchronized void chime() {
-        if (pool != null && readyChime) pool.play(chime, 0.8f, 0.8f, 1, 0, 1f);
+        if (pool != null) pool.play(chime, 0.8f, 0.8f, 1, 0, 1f);
     }
 
     static synchronized void release() {
