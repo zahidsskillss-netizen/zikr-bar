@@ -72,6 +72,7 @@ public class TasbihActivity extends Activity {
         idx = Math.floorMod(sp().getInt("idx", 0), list.size());
         space = sp().getBoolean("space", true);
         if (sp().getInt("cstyle", -1) == 2 && getIntent().getStringExtra(EXTRA_PHRASE) == null) { // the bead tasbih is the chosen counter
+            Sfx.prepare(this); // balanced by the release in onDestroy
             startActivity(new android.content.Intent(this, BeadTasbihActivity.class));
             finish();
             return;
