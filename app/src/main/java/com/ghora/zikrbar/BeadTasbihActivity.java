@@ -528,7 +528,8 @@ public class BeadTasbihActivity extends Activity {
             Prefs.setLastZikr(BeadTasbihActivity.this, System.currentTimeMillis());
             if (vib()) vibrate(done ? 300 : phaseEnd ? 70 : 14);
             if (snd()) {
-                Sfx.wood();
+                Sfx.bead(); // the app's own tasbih tick
+                Sfx.wood(); // plus the glass clink
                 if (done || phaseEnd) Sfx.chime();
             }
             if (done) Toast.makeText(BeadTasbihActivity.this, L.f("bead_done", L.num(total)), Toast.LENGTH_SHORT).show();
