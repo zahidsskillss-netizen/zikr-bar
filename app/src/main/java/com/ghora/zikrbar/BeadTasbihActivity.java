@@ -3,6 +3,7 @@ package com.ghora.zikrbar;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -10,6 +11,8 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -24,22 +27,25 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.HashMap;
+import java.util.List;
 
 /**
- * Bead tasbih: one hundred stone beads on a vertical string (33 + 33 + 34). Every tap pulls one bead down through the
- * gap in the string, where it takes its colour. The colour of the beads can be changed (or left to change with each
- * phase). The beads, the string and the click are drawn and made for this app.
+ * Bead tasbih: glass beads on a vertical string. Every tap pulls one bead down through the gap in the string, where it
+ * takes its colour. Classic mode is 33 + 33 + 34 (SubhanAllah, Alhamdulillah, Allahu Akbar); any dhikr of the user's
+ * list can be counted too, with a goal. The colour of the beads can be changed. The beads, the string and the click are
+ * drawn and made for this app.
  */
 public class BeadTasbihActivity extends Activity {
 
-    static final int TOTAL = 100;
-    /** Where each phase ends: SubhanAllah 33, Alhamdulillah 33, Allahu Akbar 34. */
+    static final int CLASSIC_TOTAL = 100;
+    /** Where each phase ends in the classic mode. */
     static final int[] PHASE_END = {33, 66, 100};
     static final String[] AR = {"سُبْحَانَ اللَّهِ", "الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ"};
 
     /** Colour choices; index 0 is "automatic": each phase has its own colour. */
     static final int[] COLORS = {0, 0xFF2B55D6, 0xFFD81F2C, 0xFF1FA463, 0xFFF2B705, 0xFFF26B1D, 0xFFEDEAE3, 0xFF8A3FD1};
     static final int[] AUTO = {0xFF2B55D6, 0xFFE0541A, 0xFFEDEAE3};
+    static final int[] GOAL_CHOICES = {33, 99, 100, 313, 500, 1000};
 
     private Kit k;
     private BeadView view;
@@ -66,6 +72,21 @@ public class BeadTasbihActivity extends Activity {
             case L.AR: return ar;
             default: return en;
         }
+    }
+
+    /** What is counted: null = the classic 33 + 33 + 34, otherwise one dhikr of the user's list. */
+    private String phrase() {
+        String s = sp().getString("phrase", "");
+        return s == null || s.isEmpty() ? null : s;
+    }
+
+    private int goal() {
+        return phrase() == null ? CLASSIC_TOTAL : Math.max(3, sp().getInt("goal", 33));
+    }
+
+    private String key() {
+        String p = phrase();
+        return p == null ? "0" : Integer.toHexString(p.hashCode()) + "_" + goal();
     }
 
     @Override
@@ -95,16 +116,48 @@ public class BeadTasbihActivity extends Activity {
         super.onDestroy();
     }
 
+    // ------------------------------------------------------------------ the three counter systems
+    /** Lets the user pick the counter: simple, the old beads that slide sideways, or the new bead string. */
+    static void chooseStyle(final Activity a, final Kit kit) {
+        final SharedPreferences sh = a.getSharedPreferences("tasbih_app", Context.MODE_PRIVATE);
+        int cur = sh.getInt("cstyle", sh.getBoolean("space", true) ? 1 : 0);
+        String[] items = {L.t("ts_0"), L.t("ts_1"), L.t("ts_2")};
+        new AlertDialog.Builder(a)
+                .setTitle(L.t("ts_t"))
+                .setSingleChoiceItems(items, cur, (d, which) -> {
+                    d.dismiss();
+                    SharedPreferences.Editor e = sh.edit().putInt("cstyle", which);
+                    if (which == 0) e.putBoolean("space", false);
+                    if (which == 1) e.putBoolean("space", true);
+                    e.apply();
+                    if (which == 2) {
+                        if (!(a instanceof BeadTasbihActivity)) {
+                            a.startActivity(new Intent(a, BeadTasbihActivity.class));
+                            a.finish();
+                        }
+                    } else if (a instanceof BeadTasbihActivity) {
+                        a.startActivity(new Intent(a, TasbihActivity.class));
+                        a.finish();
+                    } else {
+                        a.recreate();
+                    }
+                })
+                .setNegativeButton(L.t("cancel"), null)
+                .show();
+    }
+
     // ------------------------------------------------------------------ header and colour row
     private View header() {
         LinearLayout h = k.row();
         h.setBackgroundColor(0xFF0A0C0E);
         h.setPadding(k.dp(8), k.dp(10), k.dp(8), k.dp(10));
         h.addView(icon(L.rtl() ? "→" : "←", v -> finish()));
-        TextView t = k.title(L.t("bead_t"), 20, 0xFFFFFFFF);
+        TextView t = k.title(L.t("bead_t"), 19, 0xFFFFFFFF);
         t.setSingleLine(true);
-        t.setPadding(k.dp(10), 0, k.dp(8), 0);
+        t.setPadding(k.dp(8), 0, k.dp(6), 0);
         h.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        h.addView(icon("\u21C5", v -> pickDhikr()));
+        h.addView(icon("\uD83D\uDCFF", v -> chooseStyle(this, k)));
         h.addView(icon("↻", v -> confirmReset()));
         vibBtn = icon("📳", v -> {
             shared().edit().putBoolean("vib", !vib()).apply();
@@ -123,12 +176,12 @@ public class BeadTasbihActivity extends Activity {
     private TextView icon(String glyph, View.OnClickListener l) {
         TextView b = new TextView(this);
         b.setText(glyph);
-        b.setTextSize(19);
+        b.setTextSize(18);
         b.setTextColor(0xFFFFFFFF);
         b.setGravity(Gravity.CENTER);
         b.setBackground(k.rounded(0x1AFFFFFF, 14, 0));
         b.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(k.dp(36), k.dp(36));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(k.dp(35), k.dp(35));
         lp.setMarginStart(k.dp(3));
         b.setLayoutParams(lp);
         return b;
@@ -144,6 +197,48 @@ public class BeadTasbihActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setMessage(L.t("tas_reset_q"))
                 .setPositiveButton(L.t("tas_reset"), (d, w) -> view.resetAll())
+                .setNegativeButton(L.t("cancel"), null)
+                .show();
+    }
+
+    /** Choose what to count: the classic three dhikr, or one dhikr of the user's own list with a goal. */
+    private void pickDhikr() {
+        final List<String> list = Prefs.list(this);
+        final String[] items = new String[list.size() + 1];
+        items[0] = L.t("bead_classic");
+        for (int i = 0; i < list.size(); i++) items[i + 1] = list.get(i);
+        String cur = phrase();
+        int sel = 0;
+        if (cur != null) sel = Math.max(0, list.indexOf(cur) + 1);
+        new AlertDialog.Builder(this)
+                .setTitle(L.t("bead_dhikr"))
+                .setSingleChoiceItems(items, sel, (d, which) -> {
+                    d.dismiss();
+                    if (which == 0) {
+                        sp().edit().putString("phrase", "").apply();
+                        view.reload();
+                    } else {
+                        pickGoal(list.get(which - 1));
+                    }
+                })
+                .setNegativeButton(L.t("cancel"), null)
+                .show();
+    }
+
+    private void pickGoal(final String ph) {
+        final String[] items = new String[GOAL_CHOICES.length];
+        int sel = 0;
+        for (int i = 0; i < items.length; i++) {
+            items[i] = L.num(GOAL_CHOICES[i]);
+            if (GOAL_CHOICES[i] == sp().getInt("goal", 33)) sel = i;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(L.t("goal_set"))
+                .setSingleChoiceItems(items, sel, (d, which) -> {
+                    d.dismiss();
+                    sp().edit().putString("phrase", ph).putInt("goal", GOAL_CHOICES[which]).apply();
+                    view.reload();
+                })
                 .setNegativeButton(L.t("cancel"), null)
                 .show();
     }
@@ -220,17 +315,13 @@ public class BeadTasbihActivity extends Activity {
         }
     }
 
-    static int phaseOf(int bead) {
+    /** Which phase (colour group) a bead belongs to. */
+    int phaseOf(int bead) {
+        if (phrase() != null) return 0;
         return bead < PHASE_END[0] ? 0 : bead < PHASE_END[1] ? 1 : 2;
     }
 
-    /** Colour of a counted bead, by the colour choice. */
-    int beadColor(int bead) {
-        int cm = sp().getInt("cm", 0);
-        return cm == 0 ? AUTO[phaseOf(bead)] : COLORS[Math.min(cm, COLORS.length - 1)];
-    }
-
-    // ================================================================== stone beads, drawn with light and shade
+    // ================================================================== beads, drawn with light and shade
     private static final HashMap<Long, Bitmap> BEADS = new HashMap<>();
 
     private static float hash(int x, int y, int s) {
@@ -259,9 +350,15 @@ public class BeadTasbihActivity extends Activity {
         return t * t * (3 - 2 * t);
     }
 
-    /** A glossy stone sphere. dark = the matte, almost black bead that is still to be counted. */
-    static synchronized Bitmap bead(int base, boolean dark) {
-        long key = ((long) base << 1) | (dark ? 1 : 0);
+    private static float angDist(float a, float b) {
+        float d = (a - b + 3.14159265f) % 6.2831853f;
+        if (d < 0) d += 6.2831853f;
+        return Math.abs(d - 3.14159265f);
+    }
+
+    /** The matte, almost black bead that is still to be counted. */
+    static synchronized Bitmap darkBead(int base) {
+        long key = ((long) base << 2) | 1;
         Bitmap bm = BEADS.get(key);
         if (bm != null) return bm;
         final int S = 168;
@@ -280,46 +377,72 @@ public class BeadTasbihActivity extends Activity {
                 float edge = clamp((1f - r) * S * 0.5f, 0f, 1f);
                 if (edge <= 0f) continue;
                 float z = (float) Math.sqrt(Math.max(0f, 1f - r * r));
-                float ar, ag, ab;
-                if (dark) {
-                    float m = fbm(nx * 3.2f + 5, ny * 3.2f + 5, seed);
-                    float v = 0.045f + 0.05f * m;
-                    ar = br * 0.22f + v; ag = bg * 0.22f + v; ab = bb * 0.22f + v;
-                    float sp = hash(pxl / 2, py / 2, seed + 3);
-                    if (sp > 0.988f) { ar += 0.09f; ag += 0.08f; ab += 0.07f; }
-                } else {
-                    float m = fbm(nx * 2.4f + 3, ny * 2.4f + 3, seed);
-                    float vein = Math.abs((float) Math.sin((nx * 3.1f + ny * 1.7f + m * 5.5f) * 1.6f));
-                    float lightMix = 0.2f * (1f - smooth(0.0f, 0.3f, vein));
-                    float tone = 0.5f + 0.5f * smooth(0.2f, 0.85f, m);
-                    ar = br * tone; ag = bg * tone; ab = bb * tone;
-                    ar += (1f - ar) * lightMix * 0.55f; ag += (1f - ag) * lightMix * 0.55f; ab += (1f - ab) * lightMix * 0.55f;
-                    float sss = z * z * 0.12f;
-                    ar += br * sss; ag += bg * sss; ab += bb * sss;
-                    float fl = hash(pxl / 2, py / 2, seed + 9);
-                    if (fl > 0.994f && base == 0xFF2B55D6) { ar += 0.5f; ag += 0.38f; ab += 0.1f; }
-                }
+                float m = fbm(nx * 3.2f + 5, ny * 3.2f + 5, seed);
+                float v = 0.045f + 0.05f * m;
+                float ar = br * 0.22f + v, ag = bg * 0.22f + v, ab = bb * 0.22f + v;
+                float spk = hash(pxl / 2, py / 2, seed + 3);
+                if (spk > 0.988f) { ar += 0.09f; ag += 0.08f; ab += 0.07f; }
                 float dif = Math.max(0f, nx * lx + ny * ly + z * lz);
                 float shade = 0.26f + 0.95f * dif;
-                float bounce = (float) Math.pow(Math.max(0f, nx * 0.55f + ny * 0.65f + z * 0.1f), 2) * 0.2f;
-                float cr = ar * (shade + bounce), cg = ag * (shade + bounce), cb = ab * (shade + bounce);
                 float nh = Math.max(0f, nx * hx + ny * hy + z * hz);
-                float spec = (float) Math.pow(nh, dark ? 18 : 110) * (dark ? 0.28f : 0.75f);
-                float sheen = (float) Math.pow(nh, 9) * (dark ? 0.04f : 0.09f);
-                cr += spec + sheen; cg += spec + sheen; cb += spec + sheen;
+                float spec = (float) Math.pow(nh, 18) * 0.28f + (float) Math.pow(nh, 7) * 0.04f;
                 float rim = 0.5f + 0.5f * (float) Math.pow(z, 0.55);
-                cr *= rim; cg *= rim; cb *= rim;
-                // glass: a bright thin edge light, a tall window reflection on the left and a soft one at the bottom right
                 float fres = (float) Math.pow(1f - z, 3.2f);
                 float side = 0.35f + 0.65f * clamp(-nx * 0.9f - ny * 0.35f + 0.5f, 0f, 1f);
-                float edgeLight = fres * side * (dark ? 0.16f : 0.95f);
-                float wx = (nx + 0.46f) / 0.11f, wy = ny / 0.62f;
-                float window = (float) Math.exp(-(wx * wx) - (wy * wy * wy * wy)) * (dark ? 0.05f : 0.5f);
-                float wx2 = (nx - 0.5f) / 0.1f, wy2 = (ny - 0.42f) / 0.28f;
-                float window2 = (float) Math.exp(-(wx2 * wx2) - (wy2 * wy2)) * (dark ? 0.02f : 0.2f);
-                float glass = edgeLight + window + window2;
-                cr += glass; cg += glass; cb += glass;
+                float edgeLight = fres * side * 0.16f;
+                float cr = (ar * shade + spec) * rim + edgeLight, cg = (ag * shade + spec) * rim + edgeLight, cb = (ab * shade + spec) * rim + edgeLight;
                 int rr = (int) (clamp(cr, 0f, 1f) * 255), gg = (int) (clamp(cg, 0f, 1f) * 255), bl = (int) (clamp(cb, 0f, 1f) * 255);
+                px[py * S + pxl] = ((int) (edge * 255) << 24) | (rr << 16) | (gg << 8) | bl;
+            }
+        }
+        bm.setPixels(px, 0, S, 0, 0, S, S);
+        BEADS.put(key, bm);
+        return bm;
+    }
+
+    /** A polished glass bead: dark at the top, glowing below, thin bright edge lines and a tall window reflection. */
+    static synchronized Bitmap glassBead(int base) {
+        long key = ((long) base << 2) | 2;
+        Bitmap bm = BEADS.get(key);
+        if (bm != null) return bm;
+        final int S = 168;
+        bm = Bitmap.createBitmap(S, S, Bitmap.Config.ARGB_8888);
+        int[] px = new int[S * S];
+        float[] bc = {Color.red(base) / 255f, Color.green(base) / 255f, Color.blue(base) / 255f};
+        int seed = base & 0xFFFF;
+        for (int py = 0; py < S; py++) {
+            for (int pxl = 0; pxl < S; pxl++) {
+                float nx = (pxl + 0.5f) / S * 2f - 1f, ny = (py + 0.5f) / S * 2f - 1f;
+                float r = (float) Math.sqrt(nx * nx + ny * ny);
+                float edge = clamp((1f - r) * S * 0.5f, 0f, 1f);
+                if (edge <= 0f) continue;
+                float top = smooth(-0.95f, 0f, ny);
+                float gy = (ny - 0.28f) / 0.5f;
+                float glow = (float) Math.exp(-gy * gy) * (1f - r * r * 0.55f);
+                float st = 0.78f + 0.44f * vnoise(nx * 5.5f + 8f, ny * 0.7f + 8f, seed);
+                float mixv = clamp(0.15f + 0.85f * top, 0f, 1f);
+                float dk = 1f - 0.55f * smooth(0.8f, 1f, r);
+                float bounce = smooth(0.55f, 0.95f, ny) * smooth(0f, 0.7f, r) * 0.18f;
+                float[] col = new float[3];
+                for (int i = 0; i < 3; i++) {
+                    float deep = bc[i] * 0.16f, light = bc[i] + (1f - bc[i]) * 0.22f;
+                    float c0 = (deep * (1f - mixv) + bc[i] * 0.8f * mixv) * st + (light - bc[i] + 0.04f) * glow * 0.55f;
+                    col[i] = clamp(c0 * dk + bc[i] * bounce, 0f, 1f);
+                }
+                float th = (float) Math.atan2(ny, nx);
+                float band = (float) Math.exp(-Math.pow((r - 0.935f) / 0.02f, 2));
+                float la = clamp(1f - angDist(th, -2.55f) / 0.8f, 0f, 1f);
+                float ra = clamp(1f - angDist(th, -0.55f) / 0.7f, 0f, 1f);
+                float arcs = band * ((float) Math.pow(la, 0.7) + (float) Math.pow(ra, 0.7) * 0.9f);
+                float hkb = (float) Math.exp(-Math.pow((r - 0.9f) / 0.018f, 2));
+                float hk = hkb * (clamp(1f - angDist(th, 1.98f) / 0.17f, 0f, 1f) + clamp(1f - angDist(th, 1.16f) / 0.17f, 0f, 1f)) * 0.85f;
+                float q = ny / 0.5f;
+                float sx = -0.36f - 0.13f * q * q;
+                float s1 = (float) Math.exp(-Math.pow((nx - sx) / 0.026f, 2)) * smooth(-0.62f, -0.35f, ny) * (1f - smooth(0.12f, 0.4f, ny)) * 0.9f;
+                float s2 = (float) Math.exp(-Math.pow((nx - (0.19f + 0.05f * q * q)) / 0.05f, 2)) * smooth(-0.4f, -0.15f, ny) * (1f - smooth(0.15f, 0.35f, ny)) * 0.3f;
+                float spk = (hash(pxl / 2, py / 2, seed + 5) > 0.9988f && r < 0.85f) ? 0.8f : 0f;
+                float white = clamp(arcs + hk + s1 + s2 + spk, 0f, 1f);
+                int rr = (int) (clamp(col[0] + white, 0f, 1f) * 255), gg = (int) (clamp(col[1] + white, 0f, 1f) * 255), bl = (int) (clamp(col[2] + white, 0f, 1f) * 255);
                 px[py * S + pxl] = ((int) (edge * 255) << 24) | (rr << 16) | (gg << 8) | bl;
             }
         }
@@ -333,11 +456,12 @@ public class BeadTasbihActivity extends Activity {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint mask = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Typeface arabic = Ui.amiri(BeadTasbihActivity.this);
         private Bitmap rope;
         private int ropeW;
         private long landT;
         private int lastFloor;
-        private final Typeface arabic = Ui.amiri(BeadTasbihActivity.this);
         private float pos;       // animated count (beads pulled through the gap so far)
         private long last;
         private boolean running;
@@ -346,42 +470,50 @@ public class BeadTasbihActivity extends Activity {
         BeadView(Context c) {
             super(c);
             pos = count();
+            lastFloor = (int) pos;
             tp.setTypeface(k.strong);
         }
 
-        int count() { return sp().getInt("c", 0); }
+        int count() { return Math.min(goal(), sp().getInt("c" + key(), 0)); }
 
-        int rounds() { return sp().getInt("r", 0); }
+        int rounds() { return sp().getInt("r" + key(), 0); }
 
-        int total() { return sp().getInt("t", 0); }
+        int total() { return sp().getInt("t" + key(), 0); }
+
+        void reload() {
+            pos = count();
+            lastFloor = (int) pos;
+            invalidate();
+        }
 
         void resetAll() {
-            sp().edit().putInt("c", 0).putInt("r", 0).apply();
+            sp().edit().putInt("c" + key(), 0).putInt("r" + key(), 0).apply();
             pos = 0;
             lastFloor = 0;
             invalidate();
         }
 
         void tap() {
+            int total = goal();
             int c = count();
-            if (c >= TOTAL) { // a new round: the beads go back and the next tap starts again
+            if (c >= total) { // a new round: the beads go back and the next tap starts again
                 c = 0;
                 pos = 0;
                 lastFloor = 0;
             }
             c++;
-            boolean done = c >= TOTAL;
-            boolean phaseEnd = c == PHASE_END[0] || c == PHASE_END[1];
-            SharedPreferences.Editor e = sp().edit().putInt("c", c).putInt("t", total() + 1);
-            if (done) e.putInt("r", rounds() + 1);
+            boolean done = c >= total;
+            boolean phaseEnd = phrase() == null && (c == PHASE_END[0] || c == PHASE_END[1]);
+            SharedPreferences.Editor e = sp().edit().putInt("c" + key(), c).putInt("t" + key(), total() + 1);
+            if (done) e.putInt("r" + key(), rounds() + 1);
             e.apply();
             Prefs.setLastZikr(BeadTasbihActivity.this, System.currentTimeMillis());
-            if (vib()) vibrate(done ? 300 : phaseEnd ? 70 : 16);
+            if (vib()) vibrate(done ? 300 : phaseEnd ? 70 : 14);
             if (snd()) {
                 Sfx.wood();
                 if (done || phaseEnd) Sfx.chime();
             }
-            if (done) Toast.makeText(BeadTasbihActivity.this, L.f("bead_done", L.num(TOTAL)), Toast.LENGTH_SHORT).show();
+            if (done) Toast.makeText(BeadTasbihActivity.this, L.f("bead_done", L.num(total)), Toast.LENGTH_SHORT).show();
             run();
         }
 
@@ -408,7 +540,7 @@ public class BeadTasbihActivity extends Activity {
                 if (fl > lastFloor) landT = now;
                 lastFloor = fl;
                 invalidate();
-                boolean settling = landT != 0 && (now - landT) / 1e9f < 0.65f;
+                boolean settling = landT != 0 && (now - landT) / 1e9f < 0.5f;
                 if (pos != target || settling) postOnAnimation(this); else running = false;
             }
         };
@@ -428,11 +560,18 @@ public class BeadTasbihActivity extends Activity {
             return yd + s * s * (yc - yd);
         }
 
+        private int colorOf(int bead, int cm) {
+            return cm == 0 ? AUTO[phaseOf(bead)] : COLORS[Math.min(cm, COLORS.length - 1)];
+        }
+
         @Override
         protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
+            int total = goal();
+            String ph = phrase();
+            boolean classic = ph == null;
             int count = count();
-            int shownPhase = Math.min(2, phaseOf(Math.min(count, TOTAL - 1)));
+            int shownPhase = classic ? Math.min(2, phaseOf(Math.min(count, total - 1))) : 0;
             int cm = sp().getInt("cm", 0);
             int accent = cm == 0 ? AUTO[shownPhase] : COLORS[Math.min(cm, COLORS.length - 1)];
 
@@ -440,6 +579,7 @@ public class BeadTasbihActivity extends Activity {
             float D = Math.min(w * 0.235f, h * 0.15f), pitch = D * 0.99f;
             float cx = w * 0.745f;
             float yc = h * 0.63f, yd = yc - pitch * 2.25f;
+
             // the string: a thin twisted rope (it runs under the beads)
             int rw = Math.max(5, Math.round(D * 0.1f));
             if (rope == null || ropeW != rw) {
@@ -461,30 +601,21 @@ public class BeadTasbihActivity extends Activity {
             float tTop = y0 + D / 2f - D * 0.04f;
             if (tTop < h + D) drawTassel(c, cx, tTop, D);
 
-            int first = (int) Math.floor(pos - 3), lastB = (int) Math.ceil(pos + 5);
-            Bitmap dk = bead(cm == 0 ? darkTone(AUTO[shownPhase]) : darkTone(accent), true);
+            int first = (int) Math.floor(pos - 3);
+            Bitmap dk = darkBead(accent);
             RectF dst = new RectF();
-            for (int kk = Math.max(0, first - 8); kk < TOTAL; kk++) {
+            float tt = landT == 0 ? 9f : (System.nanoTime() - landT) / 1e9f;
+            for (int kk = Math.max(0, first - 8); kk < total; kk++) {
                 float s = pos - kk;
                 if (s < -6.5f) break;
                 float y = yOf(s, yd, yc, pitch);
                 if (y < -D || y > h + D) continue;
-                float sqy = 1f, sqx = 1f, flash = 0f;
-                if (s >= 1f && s < 4f && landT != 0) {
-                    float tt = (System.nanoTime() - landT) / 1e9f;
-                    if (tt < 0.6f) {
-                        float fall = 1f / (1f + (s - 1f) * 1.3f);
-                        float am = (float) (Math.exp(-tt * 9f) * Math.sin(tt * 34f)) * 0.075f * fall;
-                        sqy = 1f - am;
-                        sqx = 1f + am * 0.6f;
-                        if (s < 2f) flash = (float) Math.exp(-tt * 9f) * 0.6f;
-                    }
-                }
-                dst.set(cx - D / 2f * sqx, y - D / 2f * sqy, cx + D / 2f * sqx, y + D / 2f * sqy);
-                int col = cm == 0 ? AUTO[phaseOf(kk)] : COLORS[Math.min(cm, COLORS.length - 1)];
+                dst.set(cx - D / 2f, y - D / 2f, cx + D / 2f, y + D / 2f);
+                int col = colorOf(kk, cm);
                 if (s >= 1f) {
-                    c.drawBitmap(bead(col, false), null, dst, bp);
-                    if (flash > 0.01f) { // the glass catches the light for a moment when it lands
+                    c.drawBitmap(glassBead(col), null, dst, bp);
+                    if (s < 2f && tt < 0.45f) { // the glass catches the light for a moment when it lands
+                        float flash = (float) Math.exp(-tt * 9f) * 0.55f;
                         c.save();
                         path.reset();
                         path.addOval(dst, Path.Direction.CW);
@@ -498,83 +629,90 @@ public class BeadTasbihActivity extends Activity {
                     }
                 } else if (s <= 0f) {
                     c.drawBitmap(dk, null, dst, bp);
-                } else { // the bead in the gap takes its colour from the bottom up
+                } else { // the bead in the gap takes its colour from the bottom up, with a soft edge
                     c.drawBitmap(dk, null, dst, bp);
-                    c.save();
-                    float fillS = smooth(0.45f, 1f, s);
-                    float edgeY = y + D / 2f - fillS * D;
-                    path.reset();
-                    path.moveTo(dst.left - 2, edgeY);
-                    int n = 8;
-                    for (int q = 0; q <= n; q++) {
-                        float xx = dst.left - 2 + (D + 4) * q / n;
-                        path.lineTo(xx, edgeY + (float) Math.sin(q * 1.9f + s * 7f) * D * 0.035f);
-                    }
-                    path.lineTo(dst.right + 2, dst.bottom + 2);
-                    path.lineTo(dst.left - 2, dst.bottom + 2);
-                    path.close();
-                    c.clipPath(path);
-                    c.drawBitmap(bead(col, false), null, dst, bp);
-                    c.restore();
+                    float fillS = smooth(0.5f, 1f, s);
+                    float edgeY = y + D / 2f - fillS * D * 1.08f;
+                    int sc = c.saveLayer(dst.left - 2, dst.top - 2, dst.right + 2, dst.bottom + 2, null);
+                    c.drawBitmap(glassBead(col), null, dst, bp);
+                    mask.setShader(new LinearGradient(0, edgeY - D * 0.1f, 0, edgeY + D * 0.1f, 0x00000000, 0xFF000000, Shader.TileMode.CLAMP));
+                    mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+                    c.drawRect(dst.left - 2, dst.top - 2, dst.right + 2, dst.bottom + 2, mask);
+                    mask.setXfermode(null);
+                    mask.setShader(null);
+                    c.restoreToCount(sc);
                 }
             }
 
-            // ---- left: the three steps, the dhikr and the ring with the number
+            // ---- left: the steps, the dhikr and the ring with the number
             float hx = w * 0.285f;
             float lineL = w * 0.05f, lineR = w * 0.49f, ly = h * 0.19f;
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(k.dp(1.6f));
             p.setColor(0x33FFFFFF);
             c.drawLine(lineL, ly, lineR, ly, p);
-            float prog = Math.min(1f, (float) Math.min(count, TOTAL) / TOTAL);
+            float prog = Math.min(1f, (float) Math.min(count, total) / total);
             p.setColor(0xFFE0B25A);
-            c.drawLine(lineL, ly, lineL + (lineR - lineL) * Math.min(1f, prog * 1.0f), ly, p);
+            c.drawLine(lineL, ly, lineL + (lineR - lineL) * prog, ly, p);
             p.setStyle(Paint.Style.FILL);
-            String[] stepNames = {tr("تسبیح", "تسبیح", "TASBIH", "تسبیح", "تسبيح"), tr("تحمید", "تحمید", "TAHMID", "تحمید", "تحميد"), tr("تکبیر", "تکبیر", "TAKBIR", "تکبیر", "تكبير")};
             tp.setTextAlign(Paint.Align.CENTER);
             tp.setTextSize(k.dp(9f));
-            for (int i = 0; i < 3; i++) {
-                float nx = lineL + (lineR - lineL) * i / 2f;
-                boolean on = count > (i == 0 ? 0 : PHASE_END[i - 1]) || (count >= TOTAL);
-                p.setColor(on ? 0xFFE0B25A : 0xFF555A60);
-                c.drawCircle(nx, ly, k.dp(3.4f), p);
-                tp.setColor(on ? 0xFFE8E8E8 : 0xFF777C82);
-                c.drawText(stepNames[i], i == 0 ? nx + k.dp(14) : i == 2 ? nx - k.dp(14) : nx, ly + k.dp(15), tp);
+            if (classic) {
+                String[] stepNames = {tr("تسبیح", "تسبیح", "TASBIH", "تسبیح", "تسبيح"), tr("تحمید", "تحمید", "TAHMID", "تحمید", "تحميد"), tr("تکبیر", "تکبیر", "TAKBIR", "تکبیر", "تكبير")};
+                for (int i = 0; i < 3; i++) {
+                    float nx = lineL + (lineR - lineL) * i / 2f;
+                    boolean on = count > (i == 0 ? 0 : PHASE_END[i - 1]) || (count >= total);
+                    p.setColor(on ? 0xFFE0B25A : 0xFF555A60);
+                    c.drawCircle(nx, ly, k.dp(3.4f), p);
+                    tp.setColor(on ? 0xFFE8E8E8 : 0xFF777C82);
+                    c.drawText(stepNames[i], i == 0 ? nx + k.dp(14) : i == 2 ? nx - k.dp(14) : nx, ly + k.dp(15), tp);
+                }
+            } else {
+                p.setColor(0xFFE0B25A);
+                c.drawCircle(lineL, ly, k.dp(3.4f), p);
+                p.setColor(prog >= 1f ? 0xFFE0B25A : 0xFF555A60);
+                c.drawCircle(lineR, ly, k.dp(3.4f), p);
             }
 
             tp.setTypeface(arabic);
             tp.setColor(0xFFFFFFFF);
             tp.setTextAlign(Paint.Align.CENTER);
-            tp.setTextSize(Math.min(k.dp(31), w * 0.085f));
-            c.drawText(AR[shownPhase], hx, h * 0.285f, tp);
+            if (classic) {
+                tp.setTextSize(Math.min(k.dp(31), w * 0.085f));
+                c.drawText(AR[shownPhase], hx, h * 0.285f, tp);
+            } else {
+                drawWrapped(c, ph, hx, h * 0.265f, w * 0.5f, Math.min(k.dp(28), w * 0.078f), tp);
+            }
             tp.setTypeface(k.strong);
             tp.setColor(0xFF9AA0A6);
             tp.setTextSize(k.dp(11.5f));
-            String[] mean = {L.t("bead_m0"), L.t("bead_m1"), L.t("bead_m2")};
-            drawFit(c, mean[shownPhase], hx, h * 0.325f, w * 0.5f, tp);
+            if (classic) {
+                String[] mean = {L.t("bead_m0"), L.t("bead_m1"), L.t("bead_m2")};
+                drawFit(c, mean[shownPhase], hx, h * 0.325f, w * 0.5f, tp);
+            }
 
-            // ring of 100 dots
+            // ring of dots
             float rcx = hx, rcy = h * 0.5f, rr = Math.min(w * 0.215f, h * 0.17f);
-            int dots = TOTAL;
+            int dots = Math.min(100, total);
+            int lit = Math.round((float) count / total * dots);
             for (int i = 0; i < dots; i++) {
                 double ang = -Math.PI / 2 + 2 * Math.PI * i / dots;
                 float dx = (float) Math.cos(ang) * rr, dy = (float) Math.sin(ang) * rr;
-                boolean on = i < count;
-                p.setColor(on ? (cm == 0 ? AUTO[phaseOf(i)] : accent) : 0x30FFFFFF);
+                boolean on = i < lit;
+                int dc = !on ? 0x30FFFFFF : (cm == 0 ? AUTO[classic ? phaseOf(i) : 0] : accent);
+                p.setColor(dc);
                 c.drawCircle(rcx + dx, rcy + dy, on ? k.dp(1.9f) : k.dp(1.4f), p);
             }
-            tp.setTextAlign(Paint.Align.CENTER);
-            tp.setColor(0xFFFFFFFF);
-            tp.setTextSize(rr * 0.78f);
+            tp.setTextAlign(Paint.Align.LEFT);
+            tp.setTextSize(rr * 0.78f * (count > 999 ? 0.7f : 1f));
             String num = L.num(count);
             float numW = tp.measureText(num);
             tp.setTextSize(rr * 0.34f);
-            String of = "/" + L.num(TOTAL);
+            String of = "/" + L.num(total);
             float ofW = tp.measureText(of);
-            float total = numW + ofW + k.dp(3);
-            float startX = rcx - total / 2f;
-            tp.setTextAlign(Paint.Align.LEFT);
-            tp.setTextSize(rr * 0.78f);
+            float tw = numW + ofW + k.dp(3);
+            float startX = rcx - tw / 2f;
+            tp.setTextSize(rr * 0.78f * (count > 999 ? 0.7f : 1f));
             tp.setColor(0xFFFFFFFF);
             c.drawText(num, startX, rcy + rr * 0.27f, tp);
             tp.setTextSize(rr * 0.34f);
@@ -582,18 +720,49 @@ public class BeadTasbihActivity extends Activity {
             c.drawText(of, startX + numW + k.dp(3), rcy + rr * 0.27f, tp);
             tp.setTextAlign(Paint.Align.CENTER);
             tp.setTextSize(k.dp(12));
-            tp.setColor(0xFF9AA0A6);
-            String line = count >= TOTAL ? L.f("bead_done", L.num(TOTAL)) : L.f("tas_rounds", L.num(rounds())) + "  ·  " + L.f("bead_total", L.num(total()));
-            tp.setColor(count >= TOTAL ? 0xFFFFE27A : 0xFF9AA0A6);
+            String line = count >= total ? L.f("bead_done", L.num(total)) : L.f("tas_rounds", L.num(rounds())) + "  ·  " + L.f("bead_total", L.num(total()));
+            tp.setColor(count >= total ? 0xFFFFE27A : 0xFF9AA0A6);
             drawFit(c, line, hx, rcy + rr + k.dp(26), w * 0.5f, tp);
-            if (count >= TOTAL) {
+            if (count >= total) {
                 tp.setColor(0xFF8A9096);
                 tp.setTextSize(k.dp(11));
                 drawFit(c, L.t("bead_again"), hx, rcy + rr + k.dp(46), w * 0.5f, tp);
             }
         }
 
-        private int darkTone(int c) { return c; }
+        /** One line of text that is made smaller when it is wider than maxW. */
+        private void drawFit(Canvas c, String s, float x, float y, float maxW, Paint paint) {
+            float size = paint.getTextSize();
+            float wid = paint.measureText(s);
+            if (wid > maxW) paint.setTextSize(size * maxW / wid);
+            c.drawText(s, x, y, paint);
+            paint.setTextSize(size);
+        }
+
+        /** A dhikr on one or two lines, made smaller if it is still too wide. */
+        private void drawWrapped(Canvas c, String s, float x, float y, float maxW, float size, Paint paint) {
+            paint.setTextSize(size);
+            if (paint.measureText(s) <= maxW) {
+                c.drawText(s, x, y + size * 0.3f, paint);
+                return;
+            }
+            int mid = s.length() / 2, cut = -1;
+            for (int d = 0; d < s.length() / 2; d++) {
+                if (mid + d < s.length() && s.charAt(mid + d) == ' ') { cut = mid + d; break; }
+                if (mid - d >= 0 && s.charAt(mid - d) == ' ') { cut = mid - d; break; }
+            }
+            if (cut < 0) {
+                drawFit(c, s, x, y + size * 0.3f, maxW, paint);
+                return;
+            }
+            String a = s.substring(0, cut).trim(), b2 = s.substring(cut).trim();
+            float widest = Math.max(paint.measureText(a), paint.measureText(b2));
+            float sz = widest > maxW ? size * maxW / widest : size;
+            paint.setTextSize(sz);
+            c.drawText(a, x, y - sz * 0.2f, paint);
+            c.drawText(b2, x, y + sz * 0.95f, paint);
+            paint.setTextSize(size);
+        }
 
         /** One repeat of a twisted dark-blue rope, shaded like a round cord. */
         private Bitmap makeRope(int rw) {
@@ -615,15 +784,6 @@ public class BeadTasbihActivity extends Activity {
                 }
             }
             return bm;
-        }
-
-        /** One line of text that is made smaller when it is wider than maxW. */
-        private void drawFit(Canvas c, String s, float x, float y, float maxW, Paint paint) {
-            float size = paint.getTextSize();
-            float wid = paint.measureText(s);
-            if (wid > maxW) paint.setTextSize(size * maxW / wid);
-            c.drawText(s, x, y, paint);
-            paint.setTextSize(size);
         }
 
         private void drawTassel(Canvas c, float cx, float top, float D) {
