@@ -294,7 +294,7 @@ public class BeadTasbihActivity extends Activity {
                     float tone = 0.5f + 0.5f * smooth(0.2f, 0.85f, m);
                     ar = br * tone; ag = bg * tone; ab = bb * tone;
                     ar += (1f - ar) * lightMix * 0.55f; ag += (1f - ag) * lightMix * 0.55f; ab += (1f - ab) * lightMix * 0.55f;
-                    float sss = z * z * 0.2f;
+                    float sss = z * z * 0.12f;
                     ar += br * sss; ag += bg * sss; ab += bb * sss;
                     float fl = hash(pxl / 2, py / 2, seed + 9);
                     if (fl > 0.994f && base == 0xFF2B55D6) { ar += 0.5f; ag += 0.38f; ab += 0.1f; }
@@ -309,6 +309,16 @@ public class BeadTasbihActivity extends Activity {
                 cr += spec + sheen; cg += spec + sheen; cb += spec + sheen;
                 float rim = 0.5f + 0.5f * (float) Math.pow(z, 0.55);
                 cr *= rim; cg *= rim; cb *= rim;
+                // glass: a bright thin edge light, a tall window reflection on the left and a soft one at the bottom right
+                float fres = (float) Math.pow(1f - z, 3.2f);
+                float side = 0.35f + 0.65f * clamp(-nx * 0.9f - ny * 0.35f + 0.5f, 0f, 1f);
+                float edgeLight = fres * side * (dark ? 0.16f : 0.95f);
+                float wx = (nx + 0.46f) / 0.11f, wy = ny / 0.62f;
+                float window = (float) Math.exp(-(wx * wx) - (wy * wy * wy * wy)) * (dark ? 0.05f : 0.5f);
+                float wx2 = (nx - 0.5f) / 0.1f, wy2 = (ny - 0.42f) / 0.28f;
+                float window2 = (float) Math.exp(-(wx2 * wx2) - (wy2 * wy2)) * (dark ? 0.02f : 0.2f);
+                float glass = edgeLight + window + window2;
+                cr += glass; cg += glass; cb += glass;
                 int rr = (int) (clamp(cr, 0f, 1f) * 255), gg = (int) (clamp(cg, 0f, 1f) * 255), bl = (int) (clamp(cb, 0f, 1f) * 255);
                 px[py * S + pxl] = ((int) (edge * 255) << 24) | (rr << 16) | (gg << 8) | bl;
             }
@@ -322,6 +332,11 @@ public class BeadTasbihActivity extends Activity {
     final class BeadView extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private Bitmap rope;
+        private int ropeW;
+        private long landT;
+        private int lastFloor;
         private final Typeface arabic = Ui.amiri(BeadTasbihActivity.this);
         private float pos;       // animated count (beads pulled through the gap so far)
         private long last;
@@ -343,6 +358,7 @@ public class BeadTasbihActivity extends Activity {
         void resetAll() {
             sp().edit().putInt("c", 0).putInt("r", 0).apply();
             pos = 0;
+            lastFloor = 0;
             invalidate();
         }
 
@@ -351,6 +367,7 @@ public class BeadTasbihActivity extends Activity {
             if (c >= TOTAL) { // a new round: the beads go back and the next tap starts again
                 c = 0;
                 pos = 0;
+                lastFloor = 0;
             }
             c++;
             boolean done = c >= TOTAL;
@@ -387,8 +404,12 @@ public class BeadTasbihActivity extends Activity {
                 float speed = Math.max(4.5f, Math.abs(d) * 9f);
                 float mv = speed * dt;
                 if (Math.abs(d) <= mv) pos = target; else pos += Math.signum(d) * mv;
+                int fl = (int) Math.floor(pos);
+                if (fl > lastFloor) landT = now;
+                lastFloor = fl;
                 invalidate();
-                if (pos != target) postOnAnimation(this); else running = false;
+                boolean settling = landT != 0 && (now - landT) / 1e9f < 0.65f;
+                if (pos != target || settling) postOnAnimation(this); else running = false;
             }
         };
 
@@ -404,7 +425,7 @@ public class BeadTasbihActivity extends Activity {
         private float yOf(float s, float yd, float yc, float pitch) {
             if (s >= 1f) return yc + (s - 1f) * pitch;
             if (s <= 0f) return yd + s * pitch;
-            return yd + s * (yc - yd);
+            return yd + s * s * (yc - yd);
         }
 
         @Override
@@ -419,16 +440,21 @@ public class BeadTasbihActivity extends Activity {
             float D = Math.min(w * 0.235f, h * 0.15f), pitch = D * 0.99f;
             float cx = w * 0.745f;
             float yc = h * 0.63f, yd = yc - pitch * 2.25f;
-            // cord
-            float cw = D * 0.14f;
+            // the string: a thin twisted rope (it runs under the beads)
+            int rw = Math.max(5, Math.round(D * 0.1f));
+            if (rope == null || ropeW != rw) {
+                ropeW = rw;
+                rope = makeRope(rw);
+            }
+            float period = rope.getHeight();
+            android.graphics.BitmapShader rs = new android.graphics.BitmapShader(rope, Shader.TileMode.CLAMP, Shader.TileMode.REPEAT);
+            android.graphics.Matrix rm = new android.graphics.Matrix();
+            rm.setTranslate(cx - rw / 2f, (pos * pitch) % period);
+            rs.setLocalMatrix(rm);
             p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(cx - cw / 2, 0, cx + cw / 2, 0, new int[]{0xFF0D1226, 0xFF3A4A7A, 0xFF0D1226}, null, Shader.TileMode.CLAMP));
-            c.drawRect(cx - cw / 2, 0, cx + cw / 2, h, p);
+            p.setShader(rs);
+            c.drawRect(cx - rw / 2f, 0, cx + rw / 2f, h, p);
             p.setShader(null);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(k.dp(1f));
-            p.setColor(0x55AFC2F2);
-            for (float y = ((pos * pitch) % k.dp(6f)) - k.dp(6f); y < h; y += k.dp(6f)) c.drawLine(cx - cw / 2, y + k.dp(4f), cx + cw / 2, y, p);
 
             // tassel below the first bead
             float y0 = yOf(pos, yd, yc, pitch);
@@ -443,16 +469,40 @@ public class BeadTasbihActivity extends Activity {
                 if (s < -6.5f) break;
                 float y = yOf(s, yd, yc, pitch);
                 if (y < -D || y > h + D) continue;
-                dst.set(cx - D / 2f, y - D / 2f, cx + D / 2f, y + D / 2f);
+                float sqy = 1f, sqx = 1f, flash = 0f;
+                if (s >= 1f && s < 4f && landT != 0) {
+                    float tt = (System.nanoTime() - landT) / 1e9f;
+                    if (tt < 0.6f) {
+                        float fall = 1f / (1f + (s - 1f) * 1.3f);
+                        float am = (float) (Math.exp(-tt * 9f) * Math.sin(tt * 34f)) * 0.075f * fall;
+                        sqy = 1f - am;
+                        sqx = 1f + am * 0.6f;
+                        if (s < 2f) flash = (float) Math.exp(-tt * 9f) * 0.6f;
+                    }
+                }
+                dst.set(cx - D / 2f * sqx, y - D / 2f * sqy, cx + D / 2f * sqx, y + D / 2f * sqy);
                 int col = cm == 0 ? AUTO[phaseOf(kk)] : COLORS[Math.min(cm, COLORS.length - 1)];
                 if (s >= 1f) {
-                    c.drawBitmap(bead(col, false), null, dst, p);
+                    c.drawBitmap(bead(col, false), null, dst, bp);
+                    if (flash > 0.01f) { // the glass catches the light for a moment when it lands
+                        c.save();
+                        path.reset();
+                        path.addOval(dst, Path.Direction.CW);
+                        c.clipPath(path);
+                        p.setStyle(Paint.Style.FILL);
+                        p.setShader(new android.graphics.RadialGradient(dst.left + dst.width() * 0.3f, dst.top + dst.height() * 0.3f, dst.width() * 0.75f,
+                                new int[]{((int) (flash * 255) << 24) | 0xFFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+                        c.drawRect(dst, p);
+                        p.setShader(null);
+                        c.restore();
+                    }
                 } else if (s <= 0f) {
-                    c.drawBitmap(dk, null, dst, p);
+                    c.drawBitmap(dk, null, dst, bp);
                 } else { // the bead in the gap takes its colour from the bottom up
-                    c.drawBitmap(dk, null, dst, p);
+                    c.drawBitmap(dk, null, dst, bp);
                     c.save();
-                    float edgeY = y + D / 2f - s * D;
+                    float fillS = smooth(0.45f, 1f, s);
+                    float edgeY = y + D / 2f - fillS * D;
                     path.reset();
                     path.moveTo(dst.left - 2, edgeY);
                     int n = 8;
@@ -464,7 +514,7 @@ public class BeadTasbihActivity extends Activity {
                     path.lineTo(dst.left - 2, dst.bottom + 2);
                     path.close();
                     c.clipPath(path);
-                    c.drawBitmap(bead(col, false), null, dst, p);
+                    c.drawBitmap(bead(col, false), null, dst, bp);
                     c.restore();
                 }
             }
@@ -544,6 +594,28 @@ public class BeadTasbihActivity extends Activity {
         }
 
         private int darkTone(int c) { return c; }
+
+        /** One repeat of a twisted dark-blue rope, shaded like a round cord. */
+        private Bitmap makeRope(int rw) {
+            int per = Math.max(12, Math.round(rw * 2.4f));
+            Bitmap bm = Bitmap.createBitmap(rw, per, Bitmap.Config.ARGB_8888);
+            for (int y = 0; y < per; y++) {
+                for (int x = 0; x < rw; x++) {
+                    float u = (x + 0.5f) / rw * 2f - 1f;
+                    float cyl = (float) Math.sqrt(Math.max(0f, 1f - u * u));
+                    float ph = ((y + 0.5f) / per + u * 0.32f) * 6.2832f;
+                    float strand = 0.5f + 0.5f * (float) Math.sin(ph);
+                    float groove = smooth(0.12f, 0.55f, strand);
+                    float lum = (0.22f + 0.9f * cyl) * (0.45f + 0.55f * groove);
+                    float spec = (float) Math.pow(Math.max(0f, cyl * groove), 5) * 0.28f;
+                    int r = (int) clamp((0.10f * 255) * lum * 2.4f + spec * 255, 0, 255);
+                    int g = (int) clamp((0.15f * 255) * lum * 2.4f + spec * 255, 0, 255);
+                    int bl = (int) clamp((0.33f * 255) * lum * 2.4f + spec * 255, 0, 255);
+                    bm.setPixel(x, y, Color.rgb(r, g, bl));
+                }
+            }
+            return bm;
+        }
 
         /** One line of text that is made smaller when it is wider than maxW. */
         private void drawFit(Canvas c, String s, float x, float y, float maxW, Paint paint) {
