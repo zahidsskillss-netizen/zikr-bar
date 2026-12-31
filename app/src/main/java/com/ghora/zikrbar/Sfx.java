@@ -11,9 +11,13 @@ final class Sfx {
     private static int bead, chime, wood;
     private static boolean readyBead, readyChime, readyWood;
 
+    /** Screens that use the sounds right now: the pool is only freed when the last one closes (a new screen opens before the old one is destroyed). */
+    private static int users;
+
     private Sfx() {}
 
     static synchronized void prepare(Context c) {
+        users++;
         if (pool != null) return;
         pool = new SoundPool.Builder()
                 .setMaxStreams(4)
@@ -46,6 +50,8 @@ final class Sfx {
     }
 
     static synchronized void release() {
+        if (users > 0) users--;
+        if (users > 0) return;
         if (pool != null) {
             pool.release();
             pool = null;
