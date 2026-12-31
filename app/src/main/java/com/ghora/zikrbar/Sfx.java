@@ -38,7 +38,7 @@ final class Sfx {
 
     /** The wooden click of one bead sliding along the string (bead tasbih page); the pitch varies a little. */
     static synchronized void wood() {
-        if (pool != null && readyWood) pool.play(wood, 0.95f, 0.95f, 1, 0, 0.94f + (float) Math.random() * 0.12f);
+        if (pool != null && readyWood) pool.play(wood, 1f, 1f, 1, 0, 0.97f + (float) Math.random() * 0.08f);
     }
 
     static synchronized void chime() {
