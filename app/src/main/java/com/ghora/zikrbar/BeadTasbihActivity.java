@@ -225,6 +225,19 @@ public class BeadTasbihActivity extends Activity {
                 .show();
     }
 
+    /** Swipe left or right: the next or previous dhikr (the classic three first, then the user's list). */
+    private void cycleDhikr(int dir) {
+        List<String> list = Prefs.list(this);
+        int n = list.size() + 1;
+        String cur = phrase();
+        int at = cur == null ? 0 : Math.max(0, list.indexOf(cur) + 1);
+        int nx = Math.floorMod(at + dir, n);
+        if (nx == 0) sp().edit().putString("phrase", "").apply();
+        else sp().edit().putString("phrase", list.get(nx - 1)).putInt("goal", Math.max(3, sp().getInt("goal", 33))).apply();
+        view.reload();
+        if (vib()) vibrate(12);
+    }
+
     private void pickGoal(final String ph) {
         final String[] items = new String[GOAL_CHOICES.length];
         int sel = 0;
@@ -550,13 +563,27 @@ public class BeadTasbihActivity extends Activity {
             }
         };
 
+        private float downX, downY;
+
         @Override
         public boolean onTouchEvent(MotionEvent e) {
-            if (e.getAction() == MotionEvent.ACTION_DOWN) {
-                tap();
-                return true;
+            switch (e.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getX();
+                    downY = e.getY();
+                    return true;
+                case MotionEvent.ACTION_UP: {
+                    float dx = e.getX() - downX, dy = e.getY() - downY;
+                    if (Math.abs(dx) > k.dp(55) && Math.abs(dx) > Math.abs(dy) * 1.4f) {
+                        cycleDhikr(dx < 0 ? 1 : -1); // swipe: the next or the previous dhikr
+                    } else if (Math.abs(dx) < k.dp(30) && Math.abs(dy) < k.dp(30)) {
+                        tap();
+                    }
+                    return true;
+                }
+                default:
+                    return true;
             }
-            return e.getAction() == MotionEvent.ACTION_UP || super.onTouchEvent(e);
         }
 
         private float yOf(float s, float yd, float yc, float pitch) {
